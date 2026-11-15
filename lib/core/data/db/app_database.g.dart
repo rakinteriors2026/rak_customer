@@ -921,28 +921,6 @@ class $AuthSessionsTable extends AuthSessions
       'REFERENCES accounts (id)',
     ),
   );
-  static const VerificationMeta _accessTokenMeta = const VerificationMeta(
-    'accessToken',
-  );
-  @override
-  late final GeneratedColumn<String> accessToken = GeneratedColumn<String>(
-    'access_token',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _refreshTokenMeta = const VerificationMeta(
-    'refreshToken',
-  );
-  @override
-  late final GeneratedColumn<String> refreshToken = GeneratedColumn<String>(
-    'refresh_token',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
   static const VerificationMeta _expiresAtMeta = const VerificationMeta(
     'expiresAt',
   );
@@ -955,13 +933,7 @@ class $AuthSessionsTable extends AuthSessions
     requiredDuringInsert: true,
   );
   @override
-  List<GeneratedColumn> get $columns => [
-    id,
-    accountId,
-    accessToken,
-    refreshToken,
-    expiresAt,
-  ];
+  List<GeneratedColumn> get $columns => [id, accountId, expiresAt];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -986,28 +958,6 @@ class $AuthSessionsTable extends AuthSessions
       );
     } else if (isInserting) {
       context.missing(_accountIdMeta);
-    }
-    if (data.containsKey('access_token')) {
-      context.handle(
-        _accessTokenMeta,
-        accessToken.isAcceptableOrUnknown(
-          data['access_token']!,
-          _accessTokenMeta,
-        ),
-      );
-    } else if (isInserting) {
-      context.missing(_accessTokenMeta);
-    }
-    if (data.containsKey('refresh_token')) {
-      context.handle(
-        _refreshTokenMeta,
-        refreshToken.isAcceptableOrUnknown(
-          data['refresh_token']!,
-          _refreshTokenMeta,
-        ),
-      );
-    } else if (isInserting) {
-      context.missing(_refreshTokenMeta);
     }
     if (data.containsKey('expires_at')) {
       context.handle(
@@ -1034,14 +984,6 @@ class $AuthSessionsTable extends AuthSessions
         DriftSqlType.string,
         data['${effectivePrefix}account_id'],
       )!,
-      accessToken: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}access_token'],
-      )!,
-      refreshToken: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}refresh_token'],
-      )!,
       expiresAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}expires_at'],
@@ -1058,14 +1000,10 @@ class $AuthSessionsTable extends AuthSessions
 class AuthSessionRow extends DataClass implements Insertable<AuthSessionRow> {
   final String id;
   final String accountId;
-  final String accessToken;
-  final String refreshToken;
   final DateTime expiresAt;
   const AuthSessionRow({
     required this.id,
     required this.accountId,
-    required this.accessToken,
-    required this.refreshToken,
     required this.expiresAt,
   });
   @override
@@ -1073,8 +1011,6 @@ class AuthSessionRow extends DataClass implements Insertable<AuthSessionRow> {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
     map['account_id'] = Variable<String>(accountId);
-    map['access_token'] = Variable<String>(accessToken);
-    map['refresh_token'] = Variable<String>(refreshToken);
     map['expires_at'] = Variable<DateTime>(expiresAt);
     return map;
   }
@@ -1083,8 +1019,6 @@ class AuthSessionRow extends DataClass implements Insertable<AuthSessionRow> {
     return AuthSessionsCompanion(
       id: Value(id),
       accountId: Value(accountId),
-      accessToken: Value(accessToken),
-      refreshToken: Value(refreshToken),
       expiresAt: Value(expiresAt),
     );
   }
@@ -1097,8 +1031,6 @@ class AuthSessionRow extends DataClass implements Insertable<AuthSessionRow> {
     return AuthSessionRow(
       id: serializer.fromJson<String>(json['id']),
       accountId: serializer.fromJson<String>(json['accountId']),
-      accessToken: serializer.fromJson<String>(json['accessToken']),
-      refreshToken: serializer.fromJson<String>(json['refreshToken']),
       expiresAt: serializer.fromJson<DateTime>(json['expiresAt']),
     );
   }
@@ -1108,8 +1040,6 @@ class AuthSessionRow extends DataClass implements Insertable<AuthSessionRow> {
     return <String, dynamic>{
       'id': serializer.toJson<String>(id),
       'accountId': serializer.toJson<String>(accountId),
-      'accessToken': serializer.toJson<String>(accessToken),
-      'refreshToken': serializer.toJson<String>(refreshToken),
       'expiresAt': serializer.toJson<DateTime>(expiresAt),
     };
   }
@@ -1117,26 +1047,16 @@ class AuthSessionRow extends DataClass implements Insertable<AuthSessionRow> {
   AuthSessionRow copyWith({
     String? id,
     String? accountId,
-    String? accessToken,
-    String? refreshToken,
     DateTime? expiresAt,
   }) => AuthSessionRow(
     id: id ?? this.id,
     accountId: accountId ?? this.accountId,
-    accessToken: accessToken ?? this.accessToken,
-    refreshToken: refreshToken ?? this.refreshToken,
     expiresAt: expiresAt ?? this.expiresAt,
   );
   AuthSessionRow copyWithCompanion(AuthSessionsCompanion data) {
     return AuthSessionRow(
       id: data.id.present ? data.id.value : this.id,
       accountId: data.accountId.present ? data.accountId.value : this.accountId,
-      accessToken: data.accessToken.present
-          ? data.accessToken.value
-          : this.accessToken,
-      refreshToken: data.refreshToken.present
-          ? data.refreshToken.value
-          : this.refreshToken,
       expiresAt: data.expiresAt.present ? data.expiresAt.value : this.expiresAt,
     );
   }
@@ -1146,67 +1066,50 @@ class AuthSessionRow extends DataClass implements Insertable<AuthSessionRow> {
     return (StringBuffer('AuthSessionRow(')
           ..write('id: $id, ')
           ..write('accountId: $accountId, ')
-          ..write('accessToken: $accessToken, ')
-          ..write('refreshToken: $refreshToken, ')
           ..write('expiresAt: $expiresAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, accountId, accessToken, refreshToken, expiresAt);
+  int get hashCode => Object.hash(id, accountId, expiresAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is AuthSessionRow &&
           other.id == this.id &&
           other.accountId == this.accountId &&
-          other.accessToken == this.accessToken &&
-          other.refreshToken == this.refreshToken &&
           other.expiresAt == this.expiresAt);
 }
 
 class AuthSessionsCompanion extends UpdateCompanion<AuthSessionRow> {
   final Value<String> id;
   final Value<String> accountId;
-  final Value<String> accessToken;
-  final Value<String> refreshToken;
   final Value<DateTime> expiresAt;
   final Value<int> rowid;
   const AuthSessionsCompanion({
     this.id = const Value.absent(),
     this.accountId = const Value.absent(),
-    this.accessToken = const Value.absent(),
-    this.refreshToken = const Value.absent(),
     this.expiresAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   AuthSessionsCompanion.insert({
     required String id,
     required String accountId,
-    required String accessToken,
-    required String refreshToken,
     required DateTime expiresAt,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        accountId = Value(accountId),
-       accessToken = Value(accessToken),
-       refreshToken = Value(refreshToken),
        expiresAt = Value(expiresAt);
   static Insertable<AuthSessionRow> custom({
     Expression<String>? id,
     Expression<String>? accountId,
-    Expression<String>? accessToken,
-    Expression<String>? refreshToken,
     Expression<DateTime>? expiresAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (accountId != null) 'account_id': accountId,
-      if (accessToken != null) 'access_token': accessToken,
-      if (refreshToken != null) 'refresh_token': refreshToken,
       if (expiresAt != null) 'expires_at': expiresAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -1215,16 +1118,12 @@ class AuthSessionsCompanion extends UpdateCompanion<AuthSessionRow> {
   AuthSessionsCompanion copyWith({
     Value<String>? id,
     Value<String>? accountId,
-    Value<String>? accessToken,
-    Value<String>? refreshToken,
     Value<DateTime>? expiresAt,
     Value<int>? rowid,
   }) {
     return AuthSessionsCompanion(
       id: id ?? this.id,
       accountId: accountId ?? this.accountId,
-      accessToken: accessToken ?? this.accessToken,
-      refreshToken: refreshToken ?? this.refreshToken,
       expiresAt: expiresAt ?? this.expiresAt,
       rowid: rowid ?? this.rowid,
     );
@@ -1238,12 +1137,6 @@ class AuthSessionsCompanion extends UpdateCompanion<AuthSessionRow> {
     }
     if (accountId.present) {
       map['account_id'] = Variable<String>(accountId.value);
-    }
-    if (accessToken.present) {
-      map['access_token'] = Variable<String>(accessToken.value);
-    }
-    if (refreshToken.present) {
-      map['refresh_token'] = Variable<String>(refreshToken.value);
     }
     if (expiresAt.present) {
       map['expires_at'] = Variable<DateTime>(expiresAt.value);
@@ -1259,8 +1152,6 @@ class AuthSessionsCompanion extends UpdateCompanion<AuthSessionRow> {
     return (StringBuffer('AuthSessionsCompanion(')
           ..write('id: $id, ')
           ..write('accountId: $accountId, ')
-          ..write('accessToken: $accessToken, ')
-          ..write('refreshToken: $refreshToken, ')
           ..write('expiresAt: $expiresAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -13433,8 +13324,6 @@ typedef $$AuthSessionsTableCreateCompanionBuilder =
     AuthSessionsCompanion Function({
       required String id,
       required String accountId,
-      required String accessToken,
-      required String refreshToken,
       required DateTime expiresAt,
       Value<int> rowid,
     });
@@ -13442,8 +13331,6 @@ typedef $$AuthSessionsTableUpdateCompanionBuilder =
     AuthSessionsCompanion Function({
       Value<String> id,
       Value<String> accountId,
-      Value<String> accessToken,
-      Value<String> refreshToken,
       Value<DateTime> expiresAt,
       Value<int> rowid,
     });
@@ -13481,16 +13368,6 @@ class $$AuthSessionsTableFilterComposer
   });
   ColumnFilters<String> get id => $composableBuilder(
     column: $table.id,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get accessToken => $composableBuilder(
-    column: $table.accessToken,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get refreshToken => $composableBuilder(
-    column: $table.refreshToken,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -13537,16 +13414,6 @@ class $$AuthSessionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get accessToken => $composableBuilder(
-    column: $table.accessToken,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get refreshToken => $composableBuilder(
-    column: $table.refreshToken,
-    builder: (column) => ColumnOrderings(column),
-  );
-
   ColumnOrderings<DateTime> get expiresAt => $composableBuilder(
     column: $table.expiresAt,
     builder: (column) => ColumnOrderings(column),
@@ -13587,16 +13454,6 @@ class $$AuthSessionsTableAnnotationComposer
   });
   GeneratedColumn<String> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
-
-  GeneratedColumn<String> get accessToken => $composableBuilder(
-    column: $table.accessToken,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<String> get refreshToken => $composableBuilder(
-    column: $table.refreshToken,
-    builder: (column) => column,
-  );
 
   GeneratedColumn<DateTime> get expiresAt =>
       $composableBuilder(column: $table.expiresAt, builder: (column) => column);
@@ -13655,15 +13512,11 @@ class $$AuthSessionsTableTableManager
               ({
                 Value<String> id = const Value.absent(),
                 Value<String> accountId = const Value.absent(),
-                Value<String> accessToken = const Value.absent(),
-                Value<String> refreshToken = const Value.absent(),
                 Value<DateTime> expiresAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AuthSessionsCompanion(
                 id: id,
                 accountId: accountId,
-                accessToken: accessToken,
-                refreshToken: refreshToken,
                 expiresAt: expiresAt,
                 rowid: rowid,
               ),
@@ -13671,15 +13524,11 @@ class $$AuthSessionsTableTableManager
               ({
                 required String id,
                 required String accountId,
-                required String accessToken,
-                required String refreshToken,
                 required DateTime expiresAt,
                 Value<int> rowid = const Value.absent(),
               }) => AuthSessionsCompanion.insert(
                 id: id,
                 accountId: accountId,
-                accessToken: accessToken,
-                refreshToken: refreshToken,
                 expiresAt: expiresAt,
                 rowid: rowid,
               ),

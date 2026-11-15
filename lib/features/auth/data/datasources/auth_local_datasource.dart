@@ -130,14 +130,14 @@ class AuthLocalDatasource {
     final now = _clock.now().toUtc();
     final access = _uuid.v4();
     final refresh = _uuid.v4();
+    // The row id is an opaque handle. The tokens themselves are returned to
+    // the caller, which stores them only in SessionStorage (F-03).
     await _db
         .into(_db.authSessions)
         .insert(
           AuthSessionsCompanion.insert(
             id: _uuid.v4(),
             accountId: account.id,
-            accessToken: access,
-            refreshToken: refresh,
             expiresAt: now.add(LocalDemoConfig.accessTokenTtl),
           ),
         );

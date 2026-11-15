@@ -49,7 +49,7 @@ class AppDatabase extends _$AppDatabase {
   );
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -86,6 +86,11 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(products, products.modelGlbUrl);
         await m.addColumn(products, products.modelUsdzUrl);
         await m.addColumn(products, products.spinFrameUrls);
+      }
+      if (from < 7) {
+        // F-03: tokens must not remain in the plaintext database.
+        await m.dropColumn(authSessions, 'access_token');
+        await m.dropColumn(authSessions, 'refresh_token');
       }
     },
   );

@@ -28,12 +28,12 @@ class OtpChallenges extends Table {
   Set<Column<Object>> get primaryKey => {id};
 }
 
+/// Opaque local session handle. Access and refresh tokens are not stored here;
+/// they live only in [SessionStorage] (F-03).
 @DataClassName('AuthSessionRow')
 class AuthSessions extends Table {
   TextColumn get id => text()();
   TextColumn get accountId => text().references(Accounts, #id)();
-  TextColumn get accessToken => text()();
-  TextColumn get refreshToken => text()();
   DateTimeColumn get expiresAt => dateTime()();
 
   @override
