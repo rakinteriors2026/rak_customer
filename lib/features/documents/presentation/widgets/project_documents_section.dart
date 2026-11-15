@@ -38,13 +38,14 @@ class ProjectDocumentsSection extends StatelessWidget {
         accountId: accountId,
         projectId: projectId,
       )..load(),
-      child: _DocumentsBody(showHeading: showHeading),
+      child: _DocumentsBody(accountId: accountId, showHeading: showHeading),
     );
   }
 }
 
 class _DocumentsBody extends StatelessWidget {
-  const _DocumentsBody({required this.showHeading});
+  const _DocumentsBody({required this.accountId, required this.showHeading});
+  final String accountId;
   final bool showHeading;
 
   @override
@@ -75,6 +76,7 @@ class _DocumentsBody extends StatelessWidget {
               ),
               DocumentsLoaded(:final documents, :final typeOrder) =>
                 DocumentsGroupedList(
+                  accountId: accountId,
                   documents: documents,
                   typeOrder: typeOrder,
                 ),
@@ -89,11 +91,13 @@ class _DocumentsBody extends StatelessWidget {
 class DocumentsGroupedList extends StatelessWidget {
   const DocumentsGroupedList({
     super.key,
+    required this.accountId,
     required this.documents,
     this.typeOrder = const ['agreement', 'quotation', 'invoice'],
     this.onOpen,
   });
 
+  final String accountId;
   final List<ProjectDocument> documents;
   final List<String> typeOrder;
   final void Function(ProjectDocument document)? onOpen;
@@ -137,6 +141,8 @@ class DocumentsGroupedList extends StatelessWidget {
                 Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) => DocumentViewerPage(
+                      accountId: accountId,
+                      projectId: doc.projectId,
                       assetId: doc.assetId,
                       title: doc.title,
                     ),

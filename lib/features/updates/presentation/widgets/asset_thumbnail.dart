@@ -8,8 +8,15 @@ import 'package:rak_customer/features/updates/presentation/pages/asset_viewer_pa
 import 'package:rak_customer/features/updates/presentation/widgets/site_photo.dart';
 
 class AssetThumbnail extends StatefulWidget {
-  const AssetThumbnail({super.key, required this.assetId});
+  const AssetThumbnail({
+    super.key,
+    required this.accountId,
+    required this.projectId,
+    required this.assetId,
+  });
 
+  final String accountId;
+  final String projectId;
   final String assetId;
 
   @override
@@ -28,7 +35,11 @@ class _AssetThumbnailState extends State<AssetThumbnail> {
   }
 
   Future<void> _resolve() async {
-    final result = await sl<RequestAssetAccess>()(widget.assetId);
+    final result = await sl<RequestAssetAccess>()(
+      accountId: widget.accountId,
+      projectId: widget.projectId,
+      assetId: widget.assetId,
+    );
     if (!mounted) return;
     result.fold(
       onSuccess: (access) {
@@ -57,7 +68,11 @@ class _AssetThumbnailState extends State<AssetThumbnail> {
     if (!mounted || _withdrawn) return;
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => AssetViewerPage(assetId: widget.assetId),
+        builder: (_) => AssetViewerPage(
+          accountId: widget.accountId,
+          projectId: widget.projectId,
+          assetId: widget.assetId,
+        ),
       ),
     );
     if (mounted) await _resolve();

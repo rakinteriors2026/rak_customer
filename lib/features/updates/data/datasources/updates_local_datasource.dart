@@ -1,32 +1,25 @@
 import 'package:drift/drift.dart';
-import 'package:rak_customer/core/config/local_demo_config.dart';
+import 'package:rak_customer/core/data/datasources/asset_access_local_datasource.dart';
 import 'package:rak_customer/core/data/db/app_database.dart';
-import 'package:rak_customer/core/domain/clock.dart';
 import 'package:rak_customer/core/domain/entities/page_result.dart';
 import 'package:rak_customer/core/domain/failures/failure.dart';
-import 'package:rak_customer/core/domain/session_teardown.dart';
 import 'package:rak_customer/features/updates/domain/entities/asset_access.dart';
 import 'package:rak_customer/features/updates/domain/entities/site_update.dart';
 
-class UpdatesLocalDatasource implements SessionScoped {
+class UpdatesLocalDatasource {
   UpdatesLocalDatasource({
     required AppDatabase db,
-    required Clock clock,
-    Duration? accessTtl,
+    required AssetAccessLocalDatasource assetAccess,
   }) : _db = db,
-       _clock = clock,
-       _accessTtl = accessTtl ?? LocalDemoConfig.assetAccessTtl;
+       _assetAccess = assetAccess;
 
   final AppDatabase _db;
-  final Clock _clock;
-  final Duration _accessTtl;
-  final Map<String, AssetAccess> _sessionAccess = {};
+  final AssetAccessLocalDatasource _assetAccess;
 
-  void dropCachedAccess(String assetId) => _sessionAccess.remove(assetId);
-
-  // F-07: in-memory grants must not survive sign-out / account switch.
-  @override
-  void clearSession() => _sessionAccess.clear();
+  void dropCachedAccess({
+    required String accountId,
+    required String assetId,
+  }) => _assetAccess.dropCachedAccess(accountId: accountId, assetId: assetId);
 
   Future<PageResult<SiteUpdate>> listPublished({
     required String accountId,
@@ -85,29 +78,18 @@ class UpdatesLocalDatasource implements SessionScoped {
     );
   }
 
-  Future<AssetAccess> requestAccess(String assetId) async {
-    final now = _clock.now().toUtc();
-    final cached = _sessionAccess[assetId];
-    if (cached != null && !cached.isExpiredAt(now)) {
-      return cached;
-    }
-    _sessionAccess.remove(assetId);
-
-    final row = await (_db.select(
-      _db.assets,
-    )..where((t) => t.id.equals(assetId))).getSingleOrNull();
-    if (row == null || !row.published || row.withdrawn) {
-      throw const NotFoundFailure('This photo is no longer available.');
-    }
-
-    final access = AssetAccess(
-      assetId: row.id,
-      signedUrl: 'local-asset://${row.id}?t=${now.microsecondsSinceEpoch}',
-      expiresAt: now.add(_accessTtl),
-      visualHint: row.visualHint,
-      caption: row.caption,
+  Future<AssetAccess> requestAccess({
+    required String accountId,
+    required String assetId,
+    required String projectId,
+  }) {
+    // Ownership, published/withdrawn and the demo signed URL all live in the
+    // shared access datasource so documents, designs and site photos share
+    // one rule. (F-02)
+    return _assetAccess.requestAccess(
+      accountId: accountId,
+      assetId: assetId,
+      projectId: projectId,
     );
-    _sessionAccess[assetId] = access;
-    return access;
   }
 }

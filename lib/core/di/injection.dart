@@ -272,11 +272,9 @@ Future<void> configureDependencies({
   sl.registerLazySingleton(() => ListShopOrders(sl()));
   sl.registerLazySingleton(() => UpdateShopOrderStatus(sl()));
 
-  sl.registerLazySingleton(() {
-    final datasource = UpdatesLocalDatasource(db: sl(), clock: sl());
-    sl<SessionTeardown>().register(datasource);
-    return datasource;
-  });
+  sl.registerLazySingleton(
+    () => UpdatesLocalDatasource(db: sl(), assetAccess: sl()),
+  );
   sl.registerLazySingleton<UpdatesRepository>(
     () => UpdatesRepositoryImpl(sl()),
   );

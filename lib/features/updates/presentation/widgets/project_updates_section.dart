@@ -37,13 +37,14 @@ class ProjectUpdatesSection extends StatelessWidget {
         projectId: projectId,
         pageSize: pageSize,
       )..load(),
-      child: _UpdatesBody(showHeading: showHeading),
+      child: _UpdatesBody(accountId: accountId, showHeading: showHeading),
     );
   }
 }
 
 class _UpdatesBody extends StatelessWidget {
-  const _UpdatesBody({required this.showHeading});
+  const _UpdatesBody({required this.accountId, required this.showHeading});
+  final String accountId;
   final bool showHeading;
 
   @override
@@ -81,6 +82,7 @@ class _UpdatesBody extends StatelessWidget {
                 :final loadingMore,
               ) =>
                 UpdatesFeed(
+                  accountId: accountId,
                   updates: updates,
                   hasMore: hasMore,
                   loadingMore: loadingMore,
@@ -97,12 +99,14 @@ class _UpdatesBody extends StatelessWidget {
 class UpdatesFeed extends StatelessWidget {
   const UpdatesFeed({
     super.key,
+    required this.accountId,
     required this.updates,
     this.hasMore = false,
     this.loadingMore = false,
     this.onLoadMore,
   });
 
+  final String accountId;
   final List<SiteUpdate> updates;
   final bool hasMore;
   final bool loadingMore;
@@ -121,7 +125,8 @@ class UpdatesFeed extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (final update in visible) _UpdateEntry(update),
+        for (final update in visible)
+          _UpdateEntry(accountId: accountId, update: update),
         if (hasMore)
           TextButton(
             onPressed: loadingMore ? null : onLoadMore,
@@ -133,7 +138,8 @@ class UpdatesFeed extends StatelessWidget {
 }
 
 class _UpdateEntry extends StatelessWidget {
-  const _UpdateEntry(this.update);
+  const _UpdateEntry({required this.accountId, required this.update});
+  final String accountId;
   final SiteUpdate update;
 
   @override
@@ -169,7 +175,11 @@ class _UpdateEntry extends StatelessWidget {
               itemBuilder: (context, index) {
                 return ClipRRect(
                   borderRadius: BorderRadius.circular(context.s(12)),
-                  child: AssetThumbnail(assetId: photos[index].assetId),
+                  child: AssetThumbnail(
+                    accountId: accountId,
+                    projectId: update.projectId,
+                    assetId: photos[index].assetId,
+                  ),
                 );
               },
             ),

@@ -9,8 +9,15 @@ import 'package:rak_customer/shared/widgets/app_loading.dart';
 import 'package:rak_customer/shared/widgets/rak_media_viewer_scaffold.dart';
 
 class AssetViewerPage extends StatefulWidget {
-  const AssetViewerPage({super.key, required this.assetId});
+  const AssetViewerPage({
+    super.key,
+    required this.accountId,
+    required this.projectId,
+    required this.assetId,
+  });
 
+  final String accountId;
+  final String projectId;
   final String assetId;
 
   @override
@@ -33,7 +40,11 @@ class _AssetViewerPageState extends State<AssetViewerPage> {
       _loading = true;
       _withdrawn = false;
     });
-    final result = await sl<RequestAssetAccess>()(widget.assetId);
+    final result = await sl<RequestAssetAccess>()(
+      accountId: widget.accountId,
+      projectId: widget.projectId,
+      assetId: widget.assetId,
+    );
     if (!mounted) return;
     result.fold(
       onSuccess: (access) {

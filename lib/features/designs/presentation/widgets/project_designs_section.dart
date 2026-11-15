@@ -34,13 +34,14 @@ class ProjectDesignsSection extends StatelessWidget {
         accountId: accountId,
         projectId: projectId,
       )..load(),
-      child: _DesignsBody(showHeading: showHeading),
+      child: _DesignsBody(accountId: accountId, showHeading: showHeading),
     );
   }
 }
 
 class _DesignsBody extends StatelessWidget {
-  const _DesignsBody({required this.showHeading});
+  const _DesignsBody({required this.accountId, required this.showHeading});
+  final String accountId;
   final bool showHeading;
 
   @override
@@ -72,6 +73,7 @@ class _DesignsBody extends StatelessWidget {
                 onRetry: () => context.read<DesignsCubit>().load(),
               ),
               DesignsLoaded(:final designs) => DesignsGalleryView(
+                accountId: accountId,
                 designs: designs,
               ),
             },
@@ -83,8 +85,13 @@ class _DesignsBody extends StatelessWidget {
 }
 
 class DesignsGalleryView extends StatelessWidget {
-  const DesignsGalleryView({super.key, required this.designs});
+  const DesignsGalleryView({
+    super.key,
+    required this.accountId,
+    required this.designs,
+  });
 
+  final String accountId;
   final List<ApprovedDesign> designs;
 
   @override
@@ -98,13 +105,16 @@ class DesignsGalleryView extends StatelessWidget {
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: designs.map((design) => _DesignCard(design: design)).toList(),
+      children: designs
+          .map((design) => _DesignCard(accountId: accountId, design: design))
+          .toList(),
     );
   }
 }
 
 class _DesignCard extends StatelessWidget {
-  const _DesignCard({required this.design});
+  const _DesignCard({required this.accountId, required this.design});
+  final String accountId;
   final ApprovedDesign design;
 
   @override
@@ -125,6 +135,8 @@ class _DesignCard extends StatelessWidget {
                     Navigator.of(context).push(
                       MaterialPageRoute<void>(
                         builder: (_) => DesignViewerPage(
+                          accountId: accountId,
+                          projectId: design.projectId,
                           assetId: assetId,
                           title: design.title,
                         ),

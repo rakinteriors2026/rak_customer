@@ -8,5 +8,9 @@ abstract class DocumentRepository {
     required String projectId,
   });
 
-  Future<Result<AssetAccess>> requestAccess(String assetId);
+  Future<Result<AssetAccess>> requestAccess({
+    required String accountId,
+    required String assetId,
+    required String projectId,
+  });
 }

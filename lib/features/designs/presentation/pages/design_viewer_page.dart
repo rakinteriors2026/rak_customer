@@ -11,10 +11,14 @@ import 'package:rak_customer/shared/widgets/rak_media_viewer_scaffold.dart';
 class DesignViewerPage extends StatefulWidget {
   const DesignViewerPage({
     super.key,
+    required this.accountId,
+    required this.projectId,
     required this.assetId,
     required this.title,
   });
 
+  final String accountId;
+  final String projectId;
   final String assetId;
   final String title;
 
@@ -38,7 +42,11 @@ class _DesignViewerPageState extends State<DesignViewerPage> {
       _loading = true;
       _unavailable = false;
     });
-    final result = await sl<RequestDesignAccess>()(widget.assetId);
+    final result = await sl<RequestDesignAccess>()(
+      accountId: widget.accountId,
+      projectId: widget.projectId,
+      assetId: widget.assetId,
+    );
     if (!mounted) return;
     result.fold(
       onSuccess: (access) {

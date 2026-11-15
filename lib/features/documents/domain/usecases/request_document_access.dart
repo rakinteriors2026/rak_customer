@@ -6,7 +6,15 @@ class RequestDocumentAccess {
   const RequestDocumentAccess(this._repository);
   final DocumentRepository _repository;
 
-  Future<Result<AssetAccess>> call(String assetId) {
-    return _repository.requestAccess(assetId);
+  Future<Result<AssetAccess>> call({
+    required String accountId,
+    required String assetId,
+    required String projectId,
+  }) {
+    return _repository.requestAccess(
+      accountId: accountId,
+      assetId: assetId,
+      projectId: projectId,
+    );
   }
 }

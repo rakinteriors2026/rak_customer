@@ -14,6 +14,7 @@ void main() {
         theme: AppTheme.light(),
         home: Scaffold(
           body: UpdatesFeed(
+            accountId: 'acc',
             updates: [
               SiteUpdate(
                 id: 'upd_draft',
@@ -48,7 +49,9 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light(),
-        home: const Scaffold(body: UpdatesFeed(updates: [])),
+        home: const Scaffold(
+          body: UpdatesFeed(accountId: 'acc', updates: []),
+        ),
       ),
     );
 

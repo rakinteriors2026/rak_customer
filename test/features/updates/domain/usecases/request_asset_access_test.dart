@@ -25,10 +25,18 @@ void main() {
       visualHint: 'joinery',
     );
     when(
-      () => repository.requestAssetAccess('ast_1'),
+      () => repository.requestAssetAccess(
+        accountId: 'acc',
+        projectId: 'prj',
+        assetId: 'ast_1',
+      ),
     ).thenAnswer((_) async => Success(dated));
 
-    final result = await usecase('ast_1');
+    final result = await usecase(
+      accountId: 'acc',
+      projectId: 'prj',
+      assetId: 'ast_1',
+    );
     expect(result.valueOrNull?.signedUrl, dated.signedUrl);
     expect(
       result.valueOrNull?.isExpiredAt(DateTime.utc(2026, 9, 8, 6, 31)),
@@ -37,12 +45,22 @@ void main() {
   });
 
   test('surfaces withdrawn assets as not found', () async {
-    when(() => repository.requestAssetAccess('ast_gone')).thenAnswer(
+    when(
+      () => repository.requestAssetAccess(
+        accountId: 'acc',
+        projectId: 'prj',
+        assetId: 'ast_gone',
+      ),
+    ).thenAnswer(
       (_) async =>
-          const Err(NotFoundFailure('This photo is no longer available.')),
+          const Err(NotFoundFailure('This file is no longer available.')),
     );
 
-    final result = await usecase('ast_gone');
+    final result = await usecase(
+      accountId: 'acc',
+      projectId: 'prj',
+      assetId: 'ast_gone',
+    );
     expect(result.failureOrNull, isA<NotFoundFailure>());
   });
 }

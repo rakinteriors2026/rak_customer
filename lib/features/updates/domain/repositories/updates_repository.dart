@@ -11,5 +11,9 @@ abstract class UpdatesRepository {
     int pageSize = 20,
   });
 
-  Future<Result<AssetAccess>> requestAssetAccess(String assetId);
+  Future<Result<AssetAccess>> requestAssetAccess({
+    required String accountId,
+    required String assetId,
+    required String projectId,
+  });
 }

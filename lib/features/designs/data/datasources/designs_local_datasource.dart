@@ -59,7 +59,15 @@ class DesignsLocalDatasource {
     return designs;
   }
 
-  Future<AssetAccess> requestAccess(String assetId) {
-    return _assetAccess.requestAccess(assetId);
+  Future<AssetAccess> requestAccess({
+    required String accountId,
+    required String assetId,
+    required String projectId,
+  }) {
+    return _assetAccess.requestAccess(
+      accountId: accountId,
+      assetId: assetId,
+      projectId: projectId,
+    );
   }
 }

@@ -6,7 +6,15 @@ class RequestAssetAccess {
   const RequestAssetAccess(this._repository);
   final UpdatesRepository _repository;
 
-  Future<Result<AssetAccess>> call(String assetId) {
-    return _repository.requestAssetAccess(assetId);
+  Future<Result<AssetAccess>> call({
+    required String accountId,
+    required String assetId,
+    required String projectId,
+  }) {
+    return _repository.requestAssetAccess(
+      accountId: accountId,
+      assetId: assetId,
+      projectId: projectId,
+    );
   }
 }

@@ -59,13 +59,21 @@ void main() {
     favourites.toggle('prod_oak_table');
     expect(favourites.state, contains('prod_oak_table'));
 
-    final first = await assetAccess.requestAccess('ast_doc_agreement');
+    final first = await assetAccess.requestAccess(
+      accountId: 'acc_projects',
+      projectId: 'prj_albarari',
+      assetId: 'ast_doc_agreement',
+    );
     expect(first.assetId, 'ast_doc_agreement');
 
     // Asset is withdrawn after the grant was cached...
     await withdraw('ast_doc_agreement');
     // ...the cache still serves it, proving the grant is in-memory state.
-    final cached = await assetAccess.requestAccess('ast_doc_agreement');
+    final cached = await assetAccess.requestAccess(
+      accountId: 'acc_projects',
+      projectId: 'prj_albarari',
+      assetId: 'ast_doc_agreement',
+    );
     expect(cached.assetId, 'ast_doc_agreement');
 
     await teardown.clear();
@@ -74,7 +82,11 @@ void main() {
     expect(favourites.state, isEmpty);
     // The cached grant is gone, so the now-withdrawn asset is not served.
     await expectLater(
-      assetAccess.requestAccess('ast_doc_agreement'),
+      assetAccess.requestAccess(
+        accountId: 'acc_projects',
+        projectId: 'prj_albarari',
+        assetId: 'ast_doc_agreement',
+      ),
       throwsA(isA<NotFoundFailure>()),
     );
   });
@@ -102,14 +114,22 @@ void main() {
       // Anjali signs in and builds up in-memory state.
       session.signedIn(_anjali);
       favourites.toggle('prod_oak_table');
-      await assetAccess.requestAccess('ast_doc_agreement');
+      await assetAccess.requestAccess(
+        accountId: 'acc_projects',
+        projectId: 'prj_albarari',
+        assetId: 'ast_doc_agreement',
+      );
       await withdraw('ast_doc_agreement');
 
       // Sign out must tear everything down.
       await session.signOut();
       expect(favourites.state, isEmpty);
       await expectLater(
-        assetAccess.requestAccess('ast_doc_agreement'),
+        assetAccess.requestAccess(
+          accountId: 'acc_projects',
+          projectId: 'prj_albarari',
+          assetId: 'ast_doc_agreement',
+        ),
         throwsA(isA<NotFoundFailure>()),
       );
 

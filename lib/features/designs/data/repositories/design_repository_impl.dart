@@ -29,9 +29,19 @@ class DesignRepositoryImpl implements DesignRepository {
   }
 
   @override
-  Future<Result<AssetAccess>> requestAccess(String assetId) async {
+  Future<Result<AssetAccess>> requestAccess({
+    required String accountId,
+    required String assetId,
+    required String projectId,
+  }) async {
     try {
-      return Success(await _datasource.requestAccess(assetId));
+      return Success(
+        await _datasource.requestAccess(
+          accountId: accountId,
+          assetId: assetId,
+          projectId: projectId,
+        ),
+      );
     } on Failure catch (failure) {
       return Err(failure);
     } catch (_) {

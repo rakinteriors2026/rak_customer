@@ -74,17 +74,29 @@ void main() {
   );
 
   test('re-issues document access after the signed link expires', () async {
-    final first = await repository.requestAccess('ast_doc_agreement');
+    final first = await repository.requestAccess(
+      accountId: SeedData.projectsAccountId,
+      projectId: SeedData.alBarariId,
+      assetId: 'ast_doc_agreement',
+    );
     final firstUrl = first.valueOrNull!.signedUrl;
 
     now = now.add(const Duration(minutes: 3));
-    final second = await repository.requestAccess('ast_doc_agreement');
+    final second = await repository.requestAccess(
+      accountId: SeedData.projectsAccountId,
+      projectId: SeedData.alBarariId,
+      assetId: 'ast_doc_agreement',
+    );
     expect(second.valueOrNull!.signedUrl, isNot(firstUrl));
     expect(second.valueOrNull!.isExpiredAt(now), isFalse);
   });
 
   test('unpublished document assets are unavailable', () async {
-    final draft = await repository.requestAccess('ast_doc_draft');
+    final draft = await repository.requestAccess(
+      accountId: SeedData.projectsAccountId,
+      projectId: SeedData.alBarariId,
+      assetId: 'ast_doc_draft',
+    );
     expect(draft.failureOrNull, isA<NotFoundFailure>());
   });
 }

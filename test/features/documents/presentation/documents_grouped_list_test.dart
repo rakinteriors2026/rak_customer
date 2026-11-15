@@ -13,6 +13,7 @@ void main() {
         home: Scaffold(
           body: SingleChildScrollView(
             child: DocumentsGroupedList(
+              accountId: 'acc',
               documents: [
                 ProjectDocument(
                   id: 'doc_invoice',
@@ -48,7 +49,9 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light(),
-        home: const Scaffold(body: DocumentsGroupedList(documents: [])),
+        home: const Scaffold(
+          body: DocumentsGroupedList(accountId: 'acc', documents: []),
+        ),
       ),
     );
 

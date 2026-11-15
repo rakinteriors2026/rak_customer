@@ -14,6 +14,7 @@ void main() {
         theme: AppTheme.light(),
         home: const Scaffold(
           body: DesignsGalleryView(
+            accountId: 'acc',
             designs: [
               ApprovedDesign(
                 id: 'dsn_living',
@@ -39,7 +40,9 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light(),
-        home: const Scaffold(body: DesignsGalleryView(designs: [])),
+        home: const Scaffold(
+          body: DesignsGalleryView(accountId: 'acc', designs: []),
+        ),
       ),
     );
 

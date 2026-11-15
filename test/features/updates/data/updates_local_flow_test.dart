@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rak_customer/core/data/datasources/asset_access_local_datasource.dart';
 import 'package:rak_customer/core/data/db/app_database.dart';
 import 'package:rak_customer/core/data/db/seed.dart';
 import 'package:rak_customer/core/domain/clock.dart';
@@ -20,8 +21,11 @@ void main() {
     repository = UpdatesRepositoryImpl(
       UpdatesLocalDatasource(
         db: db,
-        clock: Clock(now: () => now),
-        accessTtl: const Duration(minutes: 2),
+        assetAccess: AssetAccessLocalDatasource(
+          db: db,
+          clock: Clock(now: () => now),
+          accessTtl: const Duration(minutes: 2),
+        ),
       ),
     );
   });
@@ -70,22 +74,36 @@ void main() {
   });
 
   test('re-issues access after the signed link expires', () async {
-    final first = await repository.requestAssetAccess('ast_joinery_1');
+    final first = await repository.requestAssetAccess(
+      accountId: SeedData.projectsAccountId,
+      projectId: SeedData.alBarariId,
+      assetId: 'ast_joinery_1',
+    );
     final firstUrl = first.valueOrNull!.signedUrl;
 
     now = now.add(const Duration(minutes: 3));
-    final second = await repository.requestAssetAccess('ast_joinery_1');
+    final second = await repository.requestAssetAccess(
+      accountId: SeedData.projectsAccountId,
+      projectId: SeedData.alBarariId,
+      assetId: 'ast_joinery_1',
+    );
     expect(second.valueOrNull!.signedUrl, isNot(firstUrl));
     expect(second.valueOrNull!.isExpiredAt(now), isFalse);
   });
 
   test('withdrawn and draft assets are unavailable', () async {
     final withdrawn = await repository.requestAssetAccess(
-      'ast_kitchen_withdrawn',
+      accountId: SeedData.projectsAccountId,
+      projectId: SeedData.alBarariId,
+      assetId: 'ast_kitchen_withdrawn',
     );
     expect(withdrawn.failureOrNull, isA<NotFoundFailure>());
 
-    final draft = await repository.requestAssetAccess('ast_draft_internal');
+    final draft = await repository.requestAssetAccess(
+      accountId: SeedData.projectsAccountId,
+      projectId: SeedData.alBarariId,
+      assetId: 'ast_draft_internal',
+    );
     expect(draft.failureOrNull, isA<NotFoundFailure>());
   });
 }

@@ -9,14 +9,24 @@ class AssetAccessRepositoryImpl implements AssetAccessRepository {
   final AssetAccessLocalDatasource _datasource;
 
   @override
-  Future<Result<AssetAccess>> requestAssetAccess(String assetId) async {
+  Future<Result<AssetAccess>> requestAssetAccess({
+    required String accountId,
+    required String assetId,
+    required String projectId,
+  }) async {
     try {
-      return Success(await _datasource.requestAccess(assetId));
+      return Success(
+        await _datasource.requestAccess(
+          accountId: accountId,
+          assetId: assetId,
+          projectId: projectId,
+        ),
+      );
     } on Failure catch (failure) {
-      _datasource.dropCachedAccess(assetId);
+      _datasource.dropCachedAccess(accountId: accountId, assetId: assetId);
       return Err(failure);
     } catch (_) {
-      _datasource.dropCachedAccess(assetId);
+      _datasource.dropCachedAccess(accountId: accountId, assetId: assetId);
       return const Err(UnknownFailure());
     }
   }

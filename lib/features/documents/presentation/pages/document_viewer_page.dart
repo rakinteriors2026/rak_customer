@@ -15,10 +15,14 @@ import 'package:rak_customer/shared/widgets/rak_photo.dart';
 class DocumentViewerPage extends StatefulWidget {
   const DocumentViewerPage({
     super.key,
+    required this.accountId,
+    required this.projectId,
     required this.assetId,
     required this.title,
   });
 
+  final String accountId;
+  final String projectId;
   final String assetId;
   final String title;
 
@@ -42,7 +46,11 @@ class _DocumentViewerPageState extends State<DocumentViewerPage> {
       _loading = true;
       _unavailable = false;
     });
-    final result = await sl<RequestDocumentAccess>()(widget.assetId);
+    final result = await sl<RequestDocumentAccess>()(
+      accountId: widget.accountId,
+      projectId: widget.projectId,
+      assetId: widget.assetId,
+    );
     if (!mounted) return;
     result.fold(
       onSuccess: (access) {
