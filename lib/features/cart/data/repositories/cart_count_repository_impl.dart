@@ -1,10 +1,11 @@
 import 'dart:async';
 
 import 'package:rak_customer/core/domain/repositories/cart_count_repository.dart';
+import 'package:rak_customer/core/domain/session_teardown.dart';
 import 'package:rak_customer/features/cart/data/datasources/cart_local_datasource.dart';
 import 'package:rak_customer/features/cart/domain/repositories/cart_repository.dart';
 
-class CartCountRepositoryImpl implements CartCountRepository {
+class CartCountRepositoryImpl implements CartCountRepository, SessionScoped {
   CartCountRepositoryImpl(this._cart, this._local);
 
   final CartRepository _cart;
@@ -32,6 +33,11 @@ class CartCountRepositoryImpl implements CartCountRepository {
     );
     return feed.stream;
   }
+
+  // F-07: per-account cart-count feeds must be torn down on sign-out / switch
+  // so the next account doesn't inherit the previous account's live feed.
+  @override
+  Future<void> clearSession() => close();
 
   Future<void> close() async {
     final feeds = _feeds.values.toList();

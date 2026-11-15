@@ -3,8 +3,9 @@ import 'package:rak_customer/core/data/db/app_database.dart';
 import 'package:rak_customer/core/domain/clock.dart';
 import 'package:rak_customer/core/domain/entities/asset_access.dart';
 import 'package:rak_customer/core/domain/failures/failure.dart';
+import 'package:rak_customer/core/domain/session_teardown.dart';
 
-class AssetAccessLocalDatasource {
+class AssetAccessLocalDatasource implements SessionScoped {
   AssetAccessLocalDatasource({
     required AppDatabase db,
     required Clock clock,
@@ -19,6 +20,10 @@ class AssetAccessLocalDatasource {
   final Map<String, AssetAccess> _sessionAccess = {};
 
   void dropCachedAccess(String assetId) => _sessionAccess.remove(assetId);
+
+  // F-07: in-memory grants must not survive sign-out / account switch.
+  @override
+  void clearSession() => _sessionAccess.clear();
 
   Future<AssetAccess> requestAccess(String assetId) async {
     final now = _clock.now().toUtc();

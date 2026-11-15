@@ -4,6 +4,7 @@ import 'package:rak_customer/core/data/datasources/asset_access_local_datasource
 import 'package:rak_customer/core/data/db/app_database.dart';
 import 'package:rak_customer/core/data/repositories/asset_access_repository_impl.dart';
 import 'package:rak_customer/core/domain/clock.dart';
+import 'package:rak_customer/core/domain/session_teardown.dart';
 import 'package:rak_customer/core/domain/repositories/asset_access_repository.dart';
 import 'package:rak_customer/core/domain/repositories/auth_repository.dart';
 import 'package:rak_customer/core/domain/repositories/cart_count_repository.dart';
@@ -136,6 +137,9 @@ Future<void> configureDependencies({
 
   sl.registerSingleton<Clock>(clock);
   sl.registerSingleton<FeatureFlags>(const FeatureFlags());
+  // F-07: single owner of session teardown. Account-scoped holders self-register
+  // with it below so sign-out / account switch wipes their in-memory state.
+  sl.registerSingleton<SessionTeardown>(SessionTeardown());
   sl.registerSingleton<AppDatabase>(
     database ?? AppDatabase(),
     dispose: (db) => db.close(),
@@ -182,7 +186,11 @@ Future<void> configureDependencies({
     () => CatalogueCubit(getCategories: sl(), getProducts: sl()),
   );
   sl.registerFactory(() => ProductDetailCubit(getProduct: sl()));
-  sl.registerLazySingleton(() => FavouritesCubit());
+  sl.registerLazySingleton(() {
+    final cubit = FavouritesCubit();
+    sl<SessionTeardown>().register(cubit);
+    return cubit;
+  });
   sl.registerLazySingleton<ShopBranchRepository>(
     () => ShopBranchRepositoryImpl(),
     dispose: (repo) => (repo as ShopBranchRepositoryImpl).dispose(),
@@ -233,7 +241,11 @@ Future<void> configureDependencies({
   sl.registerLazySingleton(() => CartLocalDatasource(sl()));
   sl.registerLazySingleton<CartRepository>(() => CartRepositoryImpl(sl()));
   sl.registerLazySingleton<CartCountRepository>(
-    () => CartCountRepositoryImpl(sl(), sl()),
+    () {
+      final repository = CartCountRepositoryImpl(sl(), sl());
+      sl<SessionTeardown>().register(repository);
+      return repository;
+    },
     dispose: (repository) => (repository as CartCountRepositoryImpl).close(),
   );
   sl.registerLazySingleton(() => GetCart(sl()));
@@ -260,7 +272,11 @@ Future<void> configureDependencies({
   sl.registerLazySingleton(() => ListShopOrders(sl()));
   sl.registerLazySingleton(() => UpdateShopOrderStatus(sl()));
 
-  sl.registerLazySingleton(() => UpdatesLocalDatasource(db: sl(), clock: sl()));
+  sl.registerLazySingleton(() {
+    final datasource = UpdatesLocalDatasource(db: sl(), clock: sl());
+    sl<SessionTeardown>().register(datasource);
+    return datasource;
+  });
   sl.registerLazySingleton<UpdatesRepository>(
     () => UpdatesRepositoryImpl(sl()),
   );
@@ -273,9 +289,11 @@ Future<void> configureDependencies({
   );
   sl.registerLazySingleton(() => GetProjectFinance(sl()));
 
-  sl.registerLazySingleton(
-    () => AssetAccessLocalDatasource(db: sl(), clock: sl()),
-  );
+  sl.registerLazySingleton(() {
+    final datasource = AssetAccessLocalDatasource(db: sl(), clock: sl());
+    sl<SessionTeardown>().register(datasource);
+    return datasource;
+  });
   sl.registerLazySingleton<AssetAccessRepository>(
     () => AssetAccessRepositoryImpl(sl()),
   );
@@ -327,6 +345,7 @@ Future<void> configureDependencies({
     () => SessionCubit(
       getCurrentSession: sl(),
       logout: sl(),
+      teardown: sl<SessionTeardown>(),
       onSessionEstablished: (accountId) async {
         await sl<RegisterDevice>()(accountId);
       },

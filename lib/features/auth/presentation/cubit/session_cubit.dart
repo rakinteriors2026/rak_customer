@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rak_customer/core/domain/entities/account.dart';
+import 'package:rak_customer/core/domain/session_teardown.dart';
 import 'package:rak_customer/features/auth/domain/usecases/get_current_session.dart';
 import 'package:rak_customer/features/auth/domain/usecases/logout.dart';
 
@@ -28,12 +29,15 @@ class SessionCubit extends Cubit<SessionState> {
     required Logout logout,
     this.onSessionEstablished,
     this.onSessionCleared,
+    SessionTeardown? teardown,
   }) : _getCurrentSession = getCurrentSession,
        _logout = logout,
+       _teardown = teardown,
        super(const SessionUnknown());
 
   final GetCurrentSession _getCurrentSession;
   final Logout _logout;
+  final SessionTeardown? _teardown;
   final Future<void> Function(String accountId)? onSessionEstablished;
   final Future<void> Function(String accountId)? onSessionCleared;
 
@@ -53,6 +57,13 @@ class SessionCubit extends Cubit<SessionState> {
   }
 
   void signedIn(Account account) {
+    final previous = state;
+    // F-07: account switch without a sign-out in between — wipe the prior
+    // account's in-memory state before showing the new one.
+    if (previous is SessionAuthenticated &&
+        previous.account.id != account.id) {
+      unawaited(_teardown?.clear());
+    }
     emit(SessionAuthenticated(account));
     unawaited(_safeEstablish(account.id));
   }
@@ -63,6 +74,8 @@ class SessionCubit extends Cubit<SessionState> {
       await _safeClear(session.account.id);
     }
     await _logout();
+    // F-07: drop all account-scoped in-memory state on sign-out.
+    await _teardown?.clear();
     emit(const SessionUnauthenticated());
   }
 
