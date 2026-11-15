@@ -18,7 +18,9 @@ class OtpChallenges extends Table {
   TextColumn get id => text()();
   TextColumn get phone => text()();
   TextColumn get purpose => text()();
-  TextColumn get code => text()();
+  // Salted hash of the code. The plaintext OTP is never stored (F-08).
+  TextColumn get codeHash => text().withDefault(const Constant(''))();
+  TextColumn get codeSalt => text().withDefault(const Constant(''))();
   DateTimeColumn get expiresAt => dateTime()();
   DateTimeColumn get resendAfter => dateTime()();
   BoolColumn get consumed => boolean().withDefault(const Constant(false))();

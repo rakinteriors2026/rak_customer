@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rak_customer/core/config/local_demo_config.dart';
 import 'package:rak_customer/core/data/db/app_database.dart';
@@ -55,12 +56,10 @@ void main() {
         throwsA(isA<Failure>()),
       );
 
-      final challenges = await db.select(db.otpChallenges).get();
+      final challenges = await db.customSelect(
+        'SELECT * FROM otp_challenges',
+      ).get();
       expect(challenges, isEmpty);
-      expect(
-        challenges.where((c) => c.code == LocalDemoConfig.demoOtpCode),
-        isEmpty,
-      );
     });
 
     test('with demo ON, seeding and requestOtp behave as before', () async {
@@ -75,10 +74,18 @@ void main() {
         phone: '+919876540001',
         purpose: 'login',
       );
-      final stored = await (db.select(db.otpChallenges)
-            ..where((t) => t.id.equals(challenge.id)))
-          .getSingle();
-      expect(stored.code, LocalDemoConfig.demoOtpCode);
+      final stored = await db.customSelect(
+        'SELECT * FROM otp_challenges WHERE id = ?',
+        variables: [Variable.withString(challenge.id)],
+      ).getSingle();
+      for (final value in stored.data.values) {
+        expect('$value', isNot(LocalDemoConfig.demoOtpCode));
+      }
+      final account = await datasource.verifyOtp(
+        challengeId: challenge.id,
+        code: LocalDemoConfig.demoOtpCode,
+      );
+      expect(account.phone, '+919876540001');
     });
   });
 }

@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:rak_customer/core/config/local_demo_config.dart';
 import 'package:rak_customer/core/data/db/converters.dart';
+import 'package:rak_customer/core/data/security/otp_code_hash.dart';
 import 'package:rak_customer/core/data/db/seed.dart';
 import 'package:rak_customer/core/data/db/tables.dart';
 
@@ -49,7 +50,7 @@ class AppDatabase extends _$AppDatabase {
   );
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -91,6 +92,26 @@ class AppDatabase extends _$AppDatabase {
         // F-03: tokens must not remain in the plaintext database.
         await m.dropColumn(authSessions, 'access_token');
         await m.dropColumn(authSessions, 'refresh_token');
+      }
+      if (from < 8) {
+        // F-08: replace the plaintext OTP with a salted hash, then drop it.
+        await m.addColumn(otpChallenges, otpChallenges.codeHash);
+        await m.addColumn(otpChallenges, otpChallenges.codeSalt);
+        final challenges = await customSelect(
+          'SELECT id, code FROM otp_challenges',
+        ).get();
+        for (final row in challenges) {
+          final salt = OtpCodeHash.salt();
+          await customStatement(
+            'UPDATE otp_challenges SET code_hash = ?, code_salt = ? WHERE id = ?',
+            [
+              OtpCodeHash.hash(salt, row.read<String>('code')),
+              salt,
+              row.read<String>('id'),
+            ],
+          );
+        }
+        await m.dropColumn(otpChallenges, 'code');
       }
     },
   );

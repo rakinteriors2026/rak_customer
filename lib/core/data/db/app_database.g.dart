@@ -413,14 +413,29 @@ class $OtpChallengesTable extends OtpChallenges
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _codeMeta = const VerificationMeta('code');
+  static const VerificationMeta _codeHashMeta = const VerificationMeta(
+    'codeHash',
+  );
   @override
-  late final GeneratedColumn<String> code = GeneratedColumn<String>(
-    'code',
+  late final GeneratedColumn<String> codeHash = GeneratedColumn<String>(
+    'code_hash',
     aliasedName,
     false,
     type: DriftSqlType.string,
-    requiredDuringInsert: true,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _codeSaltMeta = const VerificationMeta(
+    'codeSalt',
+  );
+  @override
+  late final GeneratedColumn<String> codeSalt = GeneratedColumn<String>(
+    'code_salt',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
   );
   static const VerificationMeta _expiresAtMeta = const VerificationMeta(
     'expiresAt',
@@ -475,7 +490,8 @@ class $OtpChallengesTable extends OtpChallenges
     id,
     phone,
     purpose,
-    code,
+    codeHash,
+    codeSalt,
     expiresAt,
     resendAfter,
     consumed,
@@ -514,13 +530,17 @@ class $OtpChallengesTable extends OtpChallenges
     } else if (isInserting) {
       context.missing(_purposeMeta);
     }
-    if (data.containsKey('code')) {
+    if (data.containsKey('code_hash')) {
       context.handle(
-        _codeMeta,
-        code.isAcceptableOrUnknown(data['code']!, _codeMeta),
+        _codeHashMeta,
+        codeHash.isAcceptableOrUnknown(data['code_hash']!, _codeHashMeta),
       );
-    } else if (isInserting) {
-      context.missing(_codeMeta);
+    }
+    if (data.containsKey('code_salt')) {
+      context.handle(
+        _codeSaltMeta,
+        codeSalt.isAcceptableOrUnknown(data['code_salt']!, _codeSaltMeta),
+      );
     }
     if (data.containsKey('expires_at')) {
       context.handle(
@@ -576,9 +596,13 @@ class $OtpChallengesTable extends OtpChallenges
         DriftSqlType.string,
         data['${effectivePrefix}purpose'],
       )!,
-      code: attachedDatabase.typeMapping.read(
+      codeHash: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
-        data['${effectivePrefix}code'],
+        data['${effectivePrefix}code_hash'],
+      )!,
+      codeSalt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}code_salt'],
       )!,
       expiresAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
@@ -609,7 +633,8 @@ class OtpChallengeRow extends DataClass implements Insertable<OtpChallengeRow> {
   final String id;
   final String phone;
   final String purpose;
-  final String code;
+  final String codeHash;
+  final String codeSalt;
   final DateTime expiresAt;
   final DateTime resendAfter;
   final bool consumed;
@@ -618,7 +643,8 @@ class OtpChallengeRow extends DataClass implements Insertable<OtpChallengeRow> {
     required this.id,
     required this.phone,
     required this.purpose,
-    required this.code,
+    required this.codeHash,
+    required this.codeSalt,
     required this.expiresAt,
     required this.resendAfter,
     required this.consumed,
@@ -630,7 +656,8 @@ class OtpChallengeRow extends DataClass implements Insertable<OtpChallengeRow> {
     map['id'] = Variable<String>(id);
     map['phone'] = Variable<String>(phone);
     map['purpose'] = Variable<String>(purpose);
-    map['code'] = Variable<String>(code);
+    map['code_hash'] = Variable<String>(codeHash);
+    map['code_salt'] = Variable<String>(codeSalt);
     map['expires_at'] = Variable<DateTime>(expiresAt);
     map['resend_after'] = Variable<DateTime>(resendAfter);
     map['consumed'] = Variable<bool>(consumed);
@@ -643,7 +670,8 @@ class OtpChallengeRow extends DataClass implements Insertable<OtpChallengeRow> {
       id: Value(id),
       phone: Value(phone),
       purpose: Value(purpose),
-      code: Value(code),
+      codeHash: Value(codeHash),
+      codeSalt: Value(codeSalt),
       expiresAt: Value(expiresAt),
       resendAfter: Value(resendAfter),
       consumed: Value(consumed),
@@ -660,7 +688,8 @@ class OtpChallengeRow extends DataClass implements Insertable<OtpChallengeRow> {
       id: serializer.fromJson<String>(json['id']),
       phone: serializer.fromJson<String>(json['phone']),
       purpose: serializer.fromJson<String>(json['purpose']),
-      code: serializer.fromJson<String>(json['code']),
+      codeHash: serializer.fromJson<String>(json['codeHash']),
+      codeSalt: serializer.fromJson<String>(json['codeSalt']),
       expiresAt: serializer.fromJson<DateTime>(json['expiresAt']),
       resendAfter: serializer.fromJson<DateTime>(json['resendAfter']),
       consumed: serializer.fromJson<bool>(json['consumed']),
@@ -674,7 +703,8 @@ class OtpChallengeRow extends DataClass implements Insertable<OtpChallengeRow> {
       'id': serializer.toJson<String>(id),
       'phone': serializer.toJson<String>(phone),
       'purpose': serializer.toJson<String>(purpose),
-      'code': serializer.toJson<String>(code),
+      'codeHash': serializer.toJson<String>(codeHash),
+      'codeSalt': serializer.toJson<String>(codeSalt),
       'expiresAt': serializer.toJson<DateTime>(expiresAt),
       'resendAfter': serializer.toJson<DateTime>(resendAfter),
       'consumed': serializer.toJson<bool>(consumed),
@@ -686,7 +716,8 @@ class OtpChallengeRow extends DataClass implements Insertable<OtpChallengeRow> {
     String? id,
     String? phone,
     String? purpose,
-    String? code,
+    String? codeHash,
+    String? codeSalt,
     DateTime? expiresAt,
     DateTime? resendAfter,
     bool? consumed,
@@ -695,7 +726,8 @@ class OtpChallengeRow extends DataClass implements Insertable<OtpChallengeRow> {
     id: id ?? this.id,
     phone: phone ?? this.phone,
     purpose: purpose ?? this.purpose,
-    code: code ?? this.code,
+    codeHash: codeHash ?? this.codeHash,
+    codeSalt: codeSalt ?? this.codeSalt,
     expiresAt: expiresAt ?? this.expiresAt,
     resendAfter: resendAfter ?? this.resendAfter,
     consumed: consumed ?? this.consumed,
@@ -706,7 +738,8 @@ class OtpChallengeRow extends DataClass implements Insertable<OtpChallengeRow> {
       id: data.id.present ? data.id.value : this.id,
       phone: data.phone.present ? data.phone.value : this.phone,
       purpose: data.purpose.present ? data.purpose.value : this.purpose,
-      code: data.code.present ? data.code.value : this.code,
+      codeHash: data.codeHash.present ? data.codeHash.value : this.codeHash,
+      codeSalt: data.codeSalt.present ? data.codeSalt.value : this.codeSalt,
       expiresAt: data.expiresAt.present ? data.expiresAt.value : this.expiresAt,
       resendAfter: data.resendAfter.present
           ? data.resendAfter.value
@@ -722,7 +755,8 @@ class OtpChallengeRow extends DataClass implements Insertable<OtpChallengeRow> {
           ..write('id: $id, ')
           ..write('phone: $phone, ')
           ..write('purpose: $purpose, ')
-          ..write('code: $code, ')
+          ..write('codeHash: $codeHash, ')
+          ..write('codeSalt: $codeSalt, ')
           ..write('expiresAt: $expiresAt, ')
           ..write('resendAfter: $resendAfter, ')
           ..write('consumed: $consumed, ')
@@ -736,7 +770,8 @@ class OtpChallengeRow extends DataClass implements Insertable<OtpChallengeRow> {
     id,
     phone,
     purpose,
-    code,
+    codeHash,
+    codeSalt,
     expiresAt,
     resendAfter,
     consumed,
@@ -749,7 +784,8 @@ class OtpChallengeRow extends DataClass implements Insertable<OtpChallengeRow> {
           other.id == this.id &&
           other.phone == this.phone &&
           other.purpose == this.purpose &&
-          other.code == this.code &&
+          other.codeHash == this.codeHash &&
+          other.codeSalt == this.codeSalt &&
           other.expiresAt == this.expiresAt &&
           other.resendAfter == this.resendAfter &&
           other.consumed == this.consumed &&
@@ -760,7 +796,8 @@ class OtpChallengesCompanion extends UpdateCompanion<OtpChallengeRow> {
   final Value<String> id;
   final Value<String> phone;
   final Value<String> purpose;
-  final Value<String> code;
+  final Value<String> codeHash;
+  final Value<String> codeSalt;
   final Value<DateTime> expiresAt;
   final Value<DateTime> resendAfter;
   final Value<bool> consumed;
@@ -770,7 +807,8 @@ class OtpChallengesCompanion extends UpdateCompanion<OtpChallengeRow> {
     this.id = const Value.absent(),
     this.phone = const Value.absent(),
     this.purpose = const Value.absent(),
-    this.code = const Value.absent(),
+    this.codeHash = const Value.absent(),
+    this.codeSalt = const Value.absent(),
     this.expiresAt = const Value.absent(),
     this.resendAfter = const Value.absent(),
     this.consumed = const Value.absent(),
@@ -781,7 +819,8 @@ class OtpChallengesCompanion extends UpdateCompanion<OtpChallengeRow> {
     required String id,
     required String phone,
     required String purpose,
-    required String code,
+    this.codeHash = const Value.absent(),
+    this.codeSalt = const Value.absent(),
     required DateTime expiresAt,
     required DateTime resendAfter,
     this.consumed = const Value.absent(),
@@ -790,7 +829,6 @@ class OtpChallengesCompanion extends UpdateCompanion<OtpChallengeRow> {
   }) : id = Value(id),
        phone = Value(phone),
        purpose = Value(purpose),
-       code = Value(code),
        expiresAt = Value(expiresAt),
        resendAfter = Value(resendAfter),
        createdAt = Value(createdAt);
@@ -798,7 +836,8 @@ class OtpChallengesCompanion extends UpdateCompanion<OtpChallengeRow> {
     Expression<String>? id,
     Expression<String>? phone,
     Expression<String>? purpose,
-    Expression<String>? code,
+    Expression<String>? codeHash,
+    Expression<String>? codeSalt,
     Expression<DateTime>? expiresAt,
     Expression<DateTime>? resendAfter,
     Expression<bool>? consumed,
@@ -809,7 +848,8 @@ class OtpChallengesCompanion extends UpdateCompanion<OtpChallengeRow> {
       if (id != null) 'id': id,
       if (phone != null) 'phone': phone,
       if (purpose != null) 'purpose': purpose,
-      if (code != null) 'code': code,
+      if (codeHash != null) 'code_hash': codeHash,
+      if (codeSalt != null) 'code_salt': codeSalt,
       if (expiresAt != null) 'expires_at': expiresAt,
       if (resendAfter != null) 'resend_after': resendAfter,
       if (consumed != null) 'consumed': consumed,
@@ -822,7 +862,8 @@ class OtpChallengesCompanion extends UpdateCompanion<OtpChallengeRow> {
     Value<String>? id,
     Value<String>? phone,
     Value<String>? purpose,
-    Value<String>? code,
+    Value<String>? codeHash,
+    Value<String>? codeSalt,
     Value<DateTime>? expiresAt,
     Value<DateTime>? resendAfter,
     Value<bool>? consumed,
@@ -833,7 +874,8 @@ class OtpChallengesCompanion extends UpdateCompanion<OtpChallengeRow> {
       id: id ?? this.id,
       phone: phone ?? this.phone,
       purpose: purpose ?? this.purpose,
-      code: code ?? this.code,
+      codeHash: codeHash ?? this.codeHash,
+      codeSalt: codeSalt ?? this.codeSalt,
       expiresAt: expiresAt ?? this.expiresAt,
       resendAfter: resendAfter ?? this.resendAfter,
       consumed: consumed ?? this.consumed,
@@ -854,8 +896,11 @@ class OtpChallengesCompanion extends UpdateCompanion<OtpChallengeRow> {
     if (purpose.present) {
       map['purpose'] = Variable<String>(purpose.value);
     }
-    if (code.present) {
-      map['code'] = Variable<String>(code.value);
+    if (codeHash.present) {
+      map['code_hash'] = Variable<String>(codeHash.value);
+    }
+    if (codeSalt.present) {
+      map['code_salt'] = Variable<String>(codeSalt.value);
     }
     if (expiresAt.present) {
       map['expires_at'] = Variable<DateTime>(expiresAt.value);
@@ -881,7 +926,8 @@ class OtpChallengesCompanion extends UpdateCompanion<OtpChallengeRow> {
           ..write('id: $id, ')
           ..write('phone: $phone, ')
           ..write('purpose: $purpose, ')
-          ..write('code: $code, ')
+          ..write('codeHash: $codeHash, ')
+          ..write('codeSalt: $codeSalt, ')
           ..write('expiresAt: $expiresAt, ')
           ..write('resendAfter: $resendAfter, ')
           ..write('consumed: $consumed, ')
@@ -13066,7 +13112,8 @@ typedef $$OtpChallengesTableCreateCompanionBuilder =
       required String id,
       required String phone,
       required String purpose,
-      required String code,
+      Value<String> codeHash,
+      Value<String> codeSalt,
       required DateTime expiresAt,
       required DateTime resendAfter,
       Value<bool> consumed,
@@ -13078,7 +13125,8 @@ typedef $$OtpChallengesTableUpdateCompanionBuilder =
       Value<String> id,
       Value<String> phone,
       Value<String> purpose,
-      Value<String> code,
+      Value<String> codeHash,
+      Value<String> codeSalt,
       Value<DateTime> expiresAt,
       Value<DateTime> resendAfter,
       Value<bool> consumed,
@@ -13110,8 +13158,13 @@ class $$OtpChallengesTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<String> get code => $composableBuilder(
-    column: $table.code,
+  ColumnFilters<String> get codeHash => $composableBuilder(
+    column: $table.codeHash,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get codeSalt => $composableBuilder(
+    column: $table.codeSalt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -13160,8 +13213,13 @@ class $$OtpChallengesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get code => $composableBuilder(
-    column: $table.code,
+  ColumnOrderings<String> get codeHash => $composableBuilder(
+    column: $table.codeHash,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get codeSalt => $composableBuilder(
+    column: $table.codeSalt,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -13204,8 +13262,11 @@ class $$OtpChallengesTableAnnotationComposer
   GeneratedColumn<String> get purpose =>
       $composableBuilder(column: $table.purpose, builder: (column) => column);
 
-  GeneratedColumn<String> get code =>
-      $composableBuilder(column: $table.code, builder: (column) => column);
+  GeneratedColumn<String> get codeHash =>
+      $composableBuilder(column: $table.codeHash, builder: (column) => column);
+
+  GeneratedColumn<String> get codeSalt =>
+      $composableBuilder(column: $table.codeSalt, builder: (column) => column);
 
   GeneratedColumn<DateTime> get expiresAt =>
       $composableBuilder(column: $table.expiresAt, builder: (column) => column);
@@ -13256,7 +13317,8 @@ class $$OtpChallengesTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<String> phone = const Value.absent(),
                 Value<String> purpose = const Value.absent(),
-                Value<String> code = const Value.absent(),
+                Value<String> codeHash = const Value.absent(),
+                Value<String> codeSalt = const Value.absent(),
                 Value<DateTime> expiresAt = const Value.absent(),
                 Value<DateTime> resendAfter = const Value.absent(),
                 Value<bool> consumed = const Value.absent(),
@@ -13266,7 +13328,8 @@ class $$OtpChallengesTableTableManager
                 id: id,
                 phone: phone,
                 purpose: purpose,
-                code: code,
+                codeHash: codeHash,
+                codeSalt: codeSalt,
                 expiresAt: expiresAt,
                 resendAfter: resendAfter,
                 consumed: consumed,
@@ -13278,7 +13341,8 @@ class $$OtpChallengesTableTableManager
                 required String id,
                 required String phone,
                 required String purpose,
-                required String code,
+                Value<String> codeHash = const Value.absent(),
+                Value<String> codeSalt = const Value.absent(),
                 required DateTime expiresAt,
                 required DateTime resendAfter,
                 Value<bool> consumed = const Value.absent(),
@@ -13288,7 +13352,8 @@ class $$OtpChallengesTableTableManager
                 id: id,
                 phone: phone,
                 purpose: purpose,
-                code: code,
+                codeHash: codeHash,
+                codeSalt: codeSalt,
                 expiresAt: expiresAt,
                 resendAfter: resendAfter,
                 consumed: consumed,

@@ -40,6 +40,22 @@ void main() {
       )
     ''');
     raw.execute('''
+      CREATE TABLE otp_challenges (
+        id TEXT NOT NULL PRIMARY KEY,
+        phone TEXT NOT NULL,
+        purpose TEXT NOT NULL,
+        code TEXT NOT NULL,
+        expires_at INTEGER NOT NULL,
+        resend_after INTEGER NOT NULL,
+        consumed INTEGER NOT NULL DEFAULT 0,
+        created_at INTEGER NOT NULL
+      )
+    ''');
+    raw.execute(
+      "INSERT INTO otp_challenges (id, phone, purpose, code, expires_at, resend_after, consumed, created_at) "
+      "VALUES ('ch_1', '+919876540001', 'login', '123456', 1700003600, 1700001800, 0, 1700000000)",
+    );
+    raw.execute('''
       CREATE TABLE auth_sessions (
         id TEXT NOT NULL PRIMARY KEY,
         account_id TEXT NOT NULL,
@@ -89,6 +105,19 @@ void main() {
     final values = dumped.single.data.values.map((value) => '$value').toList();
     expect(values, isNot(contains('access-secret')));
     expect(values, isNot(contains('refresh-secret')));
+
+    final challenge = await (db.select(
+      db.otpChallenges,
+    )..where((t) => t.id.equals('ch_1'))).getSingle();
+    expect(challenge.phone, '+919876540001');
+    expect(challenge.purpose, 'login');
+    final challengeDump = await db
+        .customSelect('SELECT * FROM otp_challenges')
+        .get();
+    final challengeValues = challengeDump.single.data.values
+        .map((value) => '$value')
+        .toList();
+    expect(challengeValues, isNot(contains('123456')));
     expect(db.schemaVersion, greaterThan(5));
   });
 }

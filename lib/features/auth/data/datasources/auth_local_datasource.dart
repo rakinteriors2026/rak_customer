@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:rak_customer/core/config/local_demo_config.dart';
 import 'package:rak_customer/core/data/db/app_database.dart';
+import 'package:rak_customer/core/data/security/otp_code_hash.dart';
 import 'package:rak_customer/core/domain/clock.dart';
 import 'package:rak_customer/core/domain/entities/account.dart';
 import 'package:rak_customer/core/domain/entities/otp_challenge.dart';
@@ -38,6 +39,9 @@ class AuthLocalDatasource {
     final id = _uuid.v4();
     final expiresAt = now.add(LocalDemoConfig.otpTtl);
     final resendAfter = now.add(LocalDemoConfig.resendCooldown);
+    // F-08: persist a salted hash only. The demo code is a build constant;
+    // a real OTP service must verify on the server and not store the code.
+    final salt = OtpCodeHash.salt();
     await _db
         .into(_db.otpChallenges)
         .insert(
@@ -45,7 +49,8 @@ class AuthLocalDatasource {
             id: id,
             phone: phone,
             purpose: purpose,
-            code: LocalDemoConfig.demoOtpCode,
+            codeHash: Value(OtpCodeHash.hash(salt, LocalDemoConfig.demoOtpCode)),
+            codeSalt: Value(salt),
             expiresAt: expiresAt,
             resendAfter: resendAfter,
             createdAt: now,
@@ -70,10 +75,17 @@ class AuthLocalDatasource {
       _db.otpChallenges,
     )..where((t) => t.id.equals(challengeId))).getSingleOrNull();
 
+    final codeMatches =
+        row != null &&
+        OtpCodeHash.matches(
+          salt: row.codeSalt,
+          codeHash: row.codeHash,
+          code: code,
+        );
     if (row == null ||
         row.consumed ||
         row.expiresAt.isBefore(now) ||
-        row.code != code ||
+        !codeMatches ||
         row.purpose != purpose ||
         (expectedPhone != null && row.phone != expectedPhone)) {
       throw const ValidationFailure(
