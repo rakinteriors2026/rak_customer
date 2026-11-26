@@ -97,3 +97,15 @@ gradle.taskGraph.whenReady {
 flutter {
     source = "../.."
 }
+
+// flutter_native_splash is a dev_dependency (splash assets are generated, the
+// runtime plugin is a stub). Flutter still registers it from
+// GeneratedPluginRegistrant.java, which is shared with debug, but omits dev
+// plugins from the release classpath. Link the plugin project so release javac
+// can see FlutterNativeSplashPlugin.
+val flutterNativeSplash = rootProject.findProject(":flutter_native_splash")
+if (flutterNativeSplash != null) {
+    dependencies {
+        add("releaseApi", flutterNativeSplash)
+    }
+}
