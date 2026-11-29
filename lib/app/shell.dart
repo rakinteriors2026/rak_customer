@@ -1,10 +1,12 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rak_customer/core/theme/app_colors.dart';
 import 'package:rak_customer/core/theme/app_layout.dart';
 import 'package:rak_customer/core/theme/app_scale.dart';
 import 'package:rak_customer/core/theme/app_text.dart';
+import 'package:rak_customer/features/auth/presentation/cubit/session_cubit.dart';
 
 class AppShell extends StatelessWidget {
   const AppShell({super.key, required this.navigationShell});
@@ -13,17 +15,12 @@ class AppShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final sessionState = context.watch<SessionCubit>().state;
+    final hasProjects =
+        sessionState is SessionAuthenticated && sessionState.account.hasProjects;
     final path = GoRouterState.of(context).uri.path;
-    final hideNav =
-        path.startsWith('/checkout') ||
-        path.contains('/products/') ||
-        path.contains('/visualise') ||
-        path.startsWith('/sales-kit') ||
-        path.startsWith('/showcase/') ||
-        path.startsWith('/cart') ||
-        path.startsWith('/orders/') ||
-        path.startsWith('/login') ||
-        path.contains('/review');
+    const rootTabs = {'/home', '/showcase', '/projects', '/shop', '/account'};
+    final hideNav = !rootTabs.contains(path) || context.canPop();
     return Scaffold(
       backgroundColor: AppColors.canvas,
       body: navigationShell,
@@ -35,13 +32,13 @@ class AppShell extends StatelessWidget {
               shadowColor: const Color(0x14000000),
               child: SafeArea(
                 top: false,
-                minimum: EdgeInsets.only(bottom: context.s(6)),
+                minimum: EdgeInsets.only(bottom: context.s(12)),
                 child: Padding(
                   padding: EdgeInsets.fromLTRB(
                     context.s(6),
                     context.s(12),
                     context.s(6),
-                    0,
+                    context.s(6),
                   ),
                   child: Row(
                     children: [
@@ -50,35 +47,36 @@ class AppShell extends StatelessWidget {
                         icon: CupertinoIcons.house,
                         selectedIcon: CupertinoIcons.house_fill,
                         selected: navigationShell.currentIndex == 0,
-                        onTap: () => navigationShell.goBranch(0),
+                        onTap: () => context.go('/home'),
                       ),
                       _Tab(
                         label: 'Inspiration',
                         icon: CupertinoIcons.photo,
                         selectedIcon: CupertinoIcons.photo_fill,
                         selected: navigationShell.currentIndex == 1,
-                        onTap: () => navigationShell.goBranch(1),
+                        onTap: () => context.go('/showcase'),
                       ),
-                      _Tab(
-                        label: 'Projects',
-                        icon: CupertinoIcons.square_grid_2x2,
-                        selectedIcon: CupertinoIcons.square_grid_2x2_fill,
-                        selected: navigationShell.currentIndex == 2,
-                        onTap: () => navigationShell.goBranch(2),
-                      ),
+                      if (hasProjects)
+                        _Tab(
+                          label: 'Projects',
+                          icon: CupertinoIcons.square_grid_2x2,
+                          selectedIcon: CupertinoIcons.square_grid_2x2_fill,
+                          selected: navigationShell.currentIndex == 2,
+                          onTap: () => context.go('/projects'),
+                        ),
                       _Tab(
                         label: 'Shop',
                         icon: CupertinoIcons.bag,
                         selectedIcon: CupertinoIcons.bag_fill,
                         selected: navigationShell.currentIndex == 3,
-                        onTap: () => navigationShell.goBranch(3),
+                        onTap: () => context.go('/shop'),
                       ),
                       _Tab(
                         label: 'Account',
                         icon: CupertinoIcons.person,
                         selectedIcon: CupertinoIcons.person_fill,
                         selected: navigationShell.currentIndex == 4,
-                        onTap: () => navigationShell.goBranch(4),
+                        onTap: () => context.go('/account'),
                       ),
                     ],
                   ),

@@ -19,8 +19,8 @@ class ShowcaseListPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => sl<ShowcaseListCubit>()..load(),
+    return BlocProvider.value(
+      value: sl<ShowcaseListCubit>()..load(),
       child: const _ShowcaseListView(),
     );
   }
@@ -34,7 +34,7 @@ class _ShowcaseListView extends StatelessWidget {
     return RakPage(
       title: 'Finished homes',
       subtitle: 'Interiors delivered by RAK',
-      onBack: () => context.pop(),
+      onBack: context.canPop() ? () => context.pop() : null,
       child: BlocBuilder<ShowcaseListCubit, ShowcaseListState>(
         builder: (context, state) {
           return switch (state) {
@@ -77,7 +77,7 @@ class _ShowcaseListBody extends StatelessWidget {
         for (var i = 0; i < projects.length; i++) ...[
           _ProjectCard(
             project: projects[i],
-            onTap: () => context.push('/showcase/${projects[i].id}'),
+            onTap: () => context.go('/showcase/${projects[i].id}'),
           ),
           if (i < projects.length - 1) SizedBox(height: context.s(14)),
         ],

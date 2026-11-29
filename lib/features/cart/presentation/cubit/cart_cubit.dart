@@ -7,6 +7,7 @@ import 'package:rak_customer/features/cart/domain/apply_shop_branch_availability
 import 'package:rak_customer/features/cart/domain/entities/shopping_cart.dart';
 import 'package:rak_customer/features/cart/domain/usecases/get_cart.dart';
 import 'package:rak_customer/features/cart/domain/usecases/update_cart_line_quantity.dart';
+import 'package:rak_customer/features/catalogue/domain/usecases/get_product.dart';
 
 sealed class CartState {
   const CartState();
@@ -21,8 +22,9 @@ class CartEmpty extends CartState {
 }
 
 class CartLoaded extends CartState {
-  const CartLoaded(this.cart);
+  const CartLoaded(this.cart, {this.notice});
   final ShoppingCart cart;
+  final String? notice;
 }
 
 class CartError extends CartState {
@@ -35,9 +37,11 @@ class CartCubit extends Cubit<CartState> {
     required GetCart getCart,
     required UpdateCartLineQuantity updateCartLineQuantity,
     required ShopBranchRepository shopBranchRepository,
+    GetProduct? getProduct,
   }) : _getCart = getCart,
        _updateCartLineQuantity = updateCartLineQuantity,
        _shopBranchRepository = shopBranchRepository,
+       _getProduct = getProduct,
        super(const CartLoading()) {
     _branchSub = _shopBranchRepository.watchSelected().skip(1).listen((_) {
       unawaited(_reapplyAvailability());
@@ -47,18 +51,30 @@ class CartCubit extends Cubit<CartState> {
   final GetCart _getCart;
   final UpdateCartLineQuantity _updateCartLineQuantity;
   final ShopBranchRepository _shopBranchRepository;
+  final GetProduct? _getProduct;
   late final StreamSubscription<ShopBranch> _branchSub;
   ShoppingCart? _rawCart;
+  bool _isLoading = false;
 
-  Future<void> load({String? accountId, bool silent = false}) async {
-    if (!silent) emit(const CartLoading());
-    final result = await _getCart(accountId: accountId);
-    if (isClosed) return;
-    if (result.isFailure) {
-      emit(CartError(result.failureOrNull!.message));
-      return;
+  Future<void> load({
+    String? accountId,
+    bool silent = false,
+    bool forceRefresh = false,
+  }) async {
+    if (_isLoading && !forceRefresh) return;
+    _isLoading = true;
+    try {
+      if (!silent) emit(const CartLoading());
+      final result = await _getCart(accountId: accountId);
+      if (isClosed) return;
+      if (result.isFailure) {
+        emit(CartError(result.failureOrNull!.message));
+        return;
+      }
+      await _emitCart(result.valueOrNull!);
+    } finally {
+      _isLoading = false;
     }
-    await _emitCart(result.valueOrNull!);
   }
 
   Future<void> setQuantity({
@@ -66,6 +82,25 @@ class CartCubit extends Cubit<CartState> {
     required int quantity,
     String? accountId,
   }) async {
+    final current = state;
+    if (current is CartLoaded) {
+      final line = current.cart.lines.where((l) => l.id == lineId).firstOrNull;
+      if (line != null && quantity > line.quantity) {
+        final maxQty =
+            line.availableQuantity ??
+            (await _getProduct?.call(line.productId))?.valueOrNull
+                ?.availableQuantity;
+        if (isClosed) return;
+        if (maxQty != null && quantity > maxQty) {
+          final msg = maxQty <= 0
+              ? '${line.name} is out of stock.'
+              : 'Only $maxQty available in stock.';
+          emit(CartLoaded(current.cart, notice: msg));
+          emit(CartLoaded(current.cart));
+          return;
+        }
+      }
+    }
     final result = await _updateCartLineQuantity(
       lineId: lineId,
       quantity: quantity,

@@ -5,13 +5,22 @@ class ProductEnquiry {
     required this.createdAt,
     this.accountId,
     this.productId,
+    this.productName,
+    this.productImage,
     this.status = 'submitted',
+    this.quotedAmountMinor,
+    this.currency = 'INR',
+    this.quoteNotes,
+    this.customerNotes,
+    this.respondedAt,
   });
 
   static const knownStatuses = {
+    'pending',
     'submitted',
     'contacted',
     'quote_prepared',
+    'quoted',
     'accepted',
     'declined',
     'closed',
@@ -22,15 +31,26 @@ class ProductEnquiry {
   final DateTime createdAt;
   final String? accountId;
   final String? productId;
+  final String? productName;
+  final String? productImage;
   final String status;
+  final int? quotedAmountMinor;
+  final String currency;
+  final String? quoteNotes;
+  final String? customerNotes;
+  final DateTime? respondedAt;
 
-  String get statusLabel => switch (status) {
+  bool get canRespond => status.toLowerCase() == 'quoted';
+
+  String get statusLabel => switch (status.toLowerCase()) {
+    'pending' => 'Pending',
+    'submitted' => 'Submitted',
     'contacted' => 'Consultant contacted',
-    'quote_prepared' => 'Quote prepared',
+    'quote_prepared' || 'quoted' => 'Quoted',
     'accepted' => 'Accepted',
     'declined' => 'Declined',
     'closed' => 'Closed',
-    _ => 'Submitted',
+    _ => status,
   };
 
   String get summary {
@@ -41,21 +61,14 @@ class ProductEnquiry {
     return line;
   }
 
-  String? get consultantNote => switch (status) {
+  String? get consultantNote => switch (status.toLowerCase()) {
     'contacted' => 'Your consultant has this enquiry and will be in touch.',
-    'quote_prepared' =>
-      'A quotation is ready. You can accept or decline it in this demo.',
+    'quoted' || 'quote_prepared' =>
+      quoteNotes ?? 'A quotation is ready. Review the amount and respond below.',
     'accepted' => 'You accepted the quotation. This is still not a shop order.',
-    'declined' => 'You declined the quotation. Send a new enquiry if the brief changes.',
+    'declined' =>
+      'You declined the quotation. Send a new enquiry if the brief changes.',
     'closed' => 'This enquiry is closed.',
     _ => null,
-  };
-
-  List<String> get demoNextStatuses => switch (status) {
-    'submitted' => const ['contacted'],
-    'contacted' => const ['quote_prepared'],
-    'quote_prepared' => const ['accepted', 'declined'],
-    'accepted' || 'declined' => const ['closed'],
-    _ => const [],
   };
 }

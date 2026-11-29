@@ -82,7 +82,7 @@ class _ShowcaseBody extends StatelessWidget {
       children: [
         RakPhoto(asset: project.coverAsset, height: 220),
         SizedBox(height: context.s(16)),
-        FigText(project.summary, style: AppText.heading),
+        FigText(project.summary, style: AppText.title),
         SizedBox(height: context.s(6)),
         FigText(
           '${project.styleLabel} · ${project.locationLabel}',
@@ -94,12 +94,12 @@ class _ShowcaseBody extends StatelessWidget {
         _Spec(label: 'Scope', value: project.scopeLabel),
         const Divider(height: 1, color: AppColors.line),
         SizedBox(height: context.s(22)),
-        const FigText('Approach', style: AppText.screenTitle),
+        FigText('Approach', style: AppText.label.copyWith(fontSize: 15)),
         SizedBox(height: context.s(6)),
         FigText(project.story, style: AppText.body),
         if (project.gallery.length > 1) ...[
           SizedBox(height: context.s(24)),
-          const FigText('Rooms', style: AppText.screenTitle),
+          FigText('Rooms', style: AppText.label.copyWith(fontSize: 15)),
           SizedBox(height: context.s(10)),
           for (final image in project.gallery) ...[
             RakPhoto(asset: image.asset, height: 200),
@@ -111,7 +111,10 @@ class _ShowcaseBody extends StatelessWidget {
           ],
         ],
         SizedBox(height: context.s(10)),
-        const FigText('Pieces in this home', style: AppText.screenTitle),
+        FigText(
+          'Pieces in this home',
+          style: AppText.label.copyWith(fontSize: 15),
+        ),
         SizedBox(height: context.s(4)),
         const FigText(
           'Tap a piece to see it in the shop.',
@@ -120,7 +123,7 @@ class _ShowcaseBody extends StatelessWidget {
         SizedBox(height: context.s(8)),
         for (var i = 0; i < project.pieces.length; i++) ...[
           if (i > 0) const Divider(height: 1, color: AppColors.line),
-          _PieceRow(piece: project.pieces[i]),
+          _PieceRow(projectId: project.id, piece: project.pieces[i]),
         ],
         const Divider(height: 1, color: AppColors.line),
       ],
@@ -129,8 +132,9 @@ class _ShowcaseBody extends StatelessWidget {
 }
 
 class _PieceRow extends StatelessWidget {
-  const _PieceRow({required this.piece});
+  const _PieceRow({required this.projectId, required this.piece});
 
+  final String projectId;
   final ShowcasePiece piece;
 
   @override
@@ -185,9 +189,9 @@ class _PieceRow extends StatelessWidget {
     if (!piece.isInShop) return row;
     return InkWell(
       // `go`, not `push`: this page sits above the shell, and the product
-      // route lives inside the shell. Pushing a shell route from here would
-      // add a second shell page and trip the duplicate-page-key assertion.
-      onTap: () => context.go('/shop/products/${piece.productId}'),
+      // Nested under /showcase/:id inside the shell so back returns here
+      // and pushing /cart, /checkout, or /favourites never duplicates the shell.
+      onTap: () => context.push('/showcase/$projectId/products/${piece.productId}'),
       child: row,
     );
   }
@@ -247,7 +251,7 @@ class _DiscussBar extends StatelessWidget {
                     '(${project.styleLabel}).',
               },
             );
-            context.go(uri.toString());
+            context.push(uri.toString());
           },
         ),
       ),

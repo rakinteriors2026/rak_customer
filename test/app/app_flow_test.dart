@@ -162,4 +162,225 @@ void main() {
     expect(find.text('Add to cart'), findsNothing);
     await releaseApp(tester);
   });
+
+  testWidgets(
+    'back to shop from enquiry sent then tapping Home keeps bottom nav visible',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(800, 1800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await sl<SessionStorage>().saveSession(
+        const StoredSession(
+          accountId: SeedData.projectsAccountId,
+          accessToken: 'demo',
+          refreshToken: 'demo',
+        ),
+      );
+      final sessionCubit = sl<SessionCubit>();
+      await sessionCubit.restore();
+      await tester.pumpWidget(RakCustomerApp(sessionCubit: sessionCubit));
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text('Free Quote'));
+      await tester.tap(find.text('Free Quote'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextField).last, 'Need a dining table');
+      await tester.ensureVisible(find.text('Send enquiry'));
+      await tester.tap(find.text('Send enquiry'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Enquiry sent'), findsOneWidget);
+
+      await tester.tap(find.text('Back to shop'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Shop'), findsWidgets);
+      expect(find.text('Inspiration'), findsOneWidget);
+
+      await tester.tap(find.text('Home'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Inspiration'), findsOneWidget);
+      expect(find.text('Free Quote'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 3));
+      await releaseApp(tester);
+    },
+  );
+
+  testWidgets(
+    'discuss a similar project returns to showcase detail on back',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(800, 1800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await sl<SessionStorage>().saveSession(
+        const StoredSession(
+          accountId: SeedData.projectsAccountId,
+          accessToken: 'demo',
+          refreshToken: 'demo',
+        ),
+      );
+      final sessionCubit = sl<SessionCubit>();
+      await sessionCubit.restore();
+      await tester.pumpWidget(RakCustomerApp(sessionCubit: sessionCubit));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Inspiration'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(
+        find
+            .descendant(
+              of: find.byType(ListView),
+              matching: find.byType(InkWell),
+            )
+            .first,
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Discuss a similar project'), findsOneWidget);
+      await tester.tap(find.text('Discuss a similar project'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('How can we help?'), findsOneWidget);
+
+      if (find.text('Earlier questions').evaluate().isNotEmpty) {
+        final question = find
+            .descendant(
+              of: find.byType(ListView),
+              matching: find.byType(InkWell),
+            )
+            .first;
+        await tester.ensureVisible(question);
+        await tester.tap(question);
+        await tester.pumpAndSettle();
+
+        expect(find.text('RAK Support'), findsOneWidget);
+        await tester.tap(find.byTooltip('Back'));
+        await tester.pumpAndSettle();
+        expect(find.text('How can we help?'), findsOneWidget);
+      }
+
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Discuss a similar project'), findsOneWidget);
+      await releaseApp(tester);
+    },
+  );
+
+  testWidgets(
+    'view enquiry then back to shop then tapping Home keeps bottom nav visible',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(800, 1800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await sl<SessionStorage>().saveSession(
+        const StoredSession(
+          accountId: SeedData.projectsAccountId,
+          accessToken: 'demo',
+          refreshToken: 'demo',
+        ),
+      );
+      final sessionCubit = sl<SessionCubit>();
+      await sessionCubit.restore();
+      await tester.pumpWidget(RakCustomerApp(sessionCubit: sessionCubit));
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text('Free Quote'));
+      await tester.tap(find.text('Free Quote'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextField).last, 'Need a dining table');
+      await tester.ensureVisible(find.text('Send enquiry'));
+      await tester.tap(find.text('Send enquiry'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Enquiry sent'), findsOneWidget);
+      await tester.tap(find.text('View enquiry'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Back to shop'), findsOneWidget);
+      await tester.ensureVisible(find.text('Back to shop'));
+      await tester.tap(find.text('Back to shop'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Inspiration'), findsOneWidget);
+
+      await tester.tap(find.text('Home'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Inspiration'), findsOneWidget);
+      expect(find.text('Free Quote'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 3));
+      await releaseApp(tester);
+    },
+  );
+
+  testWidgets(
+    'our work -> discuss similar project -> earlier question -> back to projects -> home -> our work keeps bottom nav',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(800, 1800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await sl<SessionStorage>().saveSession(
+        const StoredSession(
+          accountId: SeedData.projectsAccountId,
+          accessToken: 'demo',
+          refreshToken: 'demo',
+        ),
+      );
+      final sessionCubit = sl<SessionCubit>();
+      await sessionCubit.restore();
+      await tester.pumpWidget(RakCustomerApp(sessionCubit: sessionCubit));
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text('Our Work'));
+      await tester.tap(find.text('Our Work'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(
+        find
+            .descendant(
+              of: find.byType(ListView),
+              matching: find.byType(InkWell),
+            )
+            .first,
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Discuss a similar project'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Earlier questions'), findsOneWidget);
+      final question = find
+          .descendant(
+            of: find.byType(ListView),
+            matching: find.byType(InkWell),
+          )
+          .last;
+      await tester.ensureVisible(question);
+      await tester.tap(question);
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text('Back to projects'));
+      await tester.tap(find.text('Back to projects'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Inspiration'), findsOneWidget);
+
+      await tester.tap(find.text('Home'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Inspiration'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Our Work'));
+      await tester.tap(find.text('Our Work'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Inspiration'), findsOneWidget);
+      await releaseApp(tester);
+    },
+  );
 }

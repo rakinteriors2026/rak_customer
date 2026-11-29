@@ -26,15 +26,26 @@ class ShowcaseListCubit extends Cubit<ShowcaseListState> {
       super(const ShowcaseListLoading());
 
   final GetShowcaseProjects _getShowcaseProjects;
+  bool _isLoading = false;
+  bool _attempted = false;
 
-  Future<void> load() async {
-    emit(const ShowcaseListLoading());
-    final result = await _getShowcaseProjects();
-    emit(
-      result.fold(
-        onSuccess: ShowcaseListLoaded.new,
-        onFailure: (failure) => ShowcaseListError(failure.message),
-      ),
-    );
+  Future<void> load({bool forceRefresh = false}) async {
+    if (_isLoading) return;
+    if (_attempted && !forceRefresh) return;
+    _isLoading = true;
+    _attempted = true;
+    try {
+      emit(const ShowcaseListLoading());
+      final result = await _getShowcaseProjects();
+      if (isClosed) return;
+      emit(
+        result.fold(
+          onSuccess: ShowcaseListLoaded.new,
+          onFailure: (failure) => ShowcaseListError(failure.message),
+        ),
+      );
+    } finally {
+      _isLoading = false;
+    }
   }
 }

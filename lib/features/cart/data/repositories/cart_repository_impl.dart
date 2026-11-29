@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:rak_customer/core/domain/failures/failure.dart';
 import 'package:rak_customer/core/domain/result.dart';
 import 'package:rak_customer/features/cart/data/datasources/cart_local_datasource.dart';
@@ -7,11 +8,23 @@ import 'package:rak_customer/features/cart/domain/repositories/cart_repository.d
 class CartRepositoryImpl implements CartRepository {
   CartRepositoryImpl(this._datasource);
   final CartLocalDatasource _datasource;
+  final StreamController<ShoppingCart> _changesController =
+      StreamController<ShoppingCart>.broadcast();
+
+  @override
+  Stream<ShoppingCart> get changes => _changesController.stream;
+
+  ShoppingCart _publish(ShoppingCart cart) {
+    if (!_changesController.isClosed) {
+      _changesController.add(cart);
+    }
+    return cart;
+  }
 
   @override
   Future<Result<ShoppingCart>> getCart({String? accountId}) async {
     try {
-      return Success(await _datasource.getOrCreate(accountId: accountId));
+      return Success(_publish(await _datasource.getOrCreate(accountId: accountId)));
     } catch (_) {
       return const Err(UnknownFailure());
     }
@@ -24,9 +37,11 @@ class CartRepositoryImpl implements CartRepository {
   }) async {
     try {
       return Success(
-        await _datasource.addProduct(
-          productId: productId,
-          accountId: accountId,
+        _publish(
+          await _datasource.addProduct(
+            productId: productId,
+            accountId: accountId,
+          ),
         ),
       );
     } on Failure catch (failure) {
@@ -44,10 +59,12 @@ class CartRepositoryImpl implements CartRepository {
   }) async {
     try {
       return Success(
-        await _datasource.setLineQuantity(
-          lineId: lineId,
-          quantity: quantity,
-          accountId: accountId,
+        _publish(
+          await _datasource.setLineQuantity(
+            lineId: lineId,
+            quantity: quantity,
+            accountId: accountId,
+          ),
         ),
       );
     } on Failure catch (failure) {

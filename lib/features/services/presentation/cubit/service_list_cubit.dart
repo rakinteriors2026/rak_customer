@@ -26,15 +26,26 @@ class ServiceListCubit extends Cubit<ServiceListState> {
       super(const ServiceListLoading());
 
   final GetServices _getServices;
+  bool _isLoading = false;
+  bool _attempted = false;
 
-  Future<void> load() async {
-    emit(const ServiceListLoading());
-    final result = await _getServices();
-    emit(
-      result.fold(
-        onSuccess: ServiceListLoaded.new,
-        onFailure: (failure) => ServiceListError(failure.message),
-      ),
-    );
+  Future<void> load({bool forceRefresh = false}) async {
+    if (_isLoading) return;
+    if (_attempted && !forceRefresh) return;
+    _isLoading = true;
+    _attempted = true;
+    try {
+      emit(const ServiceListLoading());
+      final result = await _getServices();
+      if (isClosed) return;
+      emit(
+        result.fold(
+          onSuccess: ServiceListLoaded.new,
+          onFailure: (failure) => ServiceListError(failure.message),
+        ),
+      );
+    } finally {
+      _isLoading = false;
+    }
   }
 }

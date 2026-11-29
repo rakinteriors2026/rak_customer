@@ -18,7 +18,7 @@ void _openSupport(
     path: '/support',
     queryParameters: {'subject': subject, 'message': message},
   );
-  context.go(uri.toString());
+  context.push(uri.toString());
 }
 
 class SalesKitPage extends StatelessWidget {

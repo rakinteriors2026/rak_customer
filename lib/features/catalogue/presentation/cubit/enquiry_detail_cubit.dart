@@ -12,8 +12,16 @@ class EnquiryDetailLoading extends EnquiryDetailState {
 }
 
 class EnquiryDetailLoaded extends EnquiryDetailState {
-  const EnquiryDetailLoaded(this.enquiry);
+  const EnquiryDetailLoaded(
+    this.enquiry, {
+    this.busy = false,
+    this.notice,
+    this.isErrorNotice = false,
+  });
   final ProductEnquiry enquiry;
+  final bool busy;
+  final String? notice;
+  final bool isErrorNotice;
 }
 
 class EnquiryDetailError extends EnquiryDetailState {
@@ -33,26 +41,54 @@ class EnquiryDetailCubit extends Cubit<EnquiryDetailState> {
   final GetProductEnquiry _getProductEnquiry;
   final UpdateEnquiryStatus _updateEnquiryStatus;
   final String enquiryId;
+  bool _isLoading = false;
 
-  Future<void> load() async {
-    emit(const EnquiryDetailLoading());
-    final result = await _getProductEnquiry(enquiryId);
-    result.fold(
-      onSuccess: (enquiry) => emit(EnquiryDetailLoaded(enquiry)),
-      onFailure: (failure) => emit(EnquiryDetailError(failure.message)),
-    );
+  Future<void> load({bool forceRefresh = false}) async {
+    if (_isLoading && !forceRefresh) return;
+    _isLoading = true;
+    try {
+      emit(const EnquiryDetailLoading());
+      final result = await _getProductEnquiry(enquiryId);
+      if (isClosed) return;
+      result.fold(
+        onSuccess: (enquiry) => emit(EnquiryDetailLoaded(enquiry)),
+        onFailure: (failure) => emit(EnquiryDetailError(failure.message)),
+      );
+    } finally {
+      _isLoading = false;
+    }
   }
 
-  Future<void> advance(String status) async {
+  Future<void> accept({String? notes}) =>
+      _respond(status: 'accepted', note: notes, successMsg: 'Quote accepted.');
+
+  Future<void> decline({String? reason}) =>
+      _respond(status: 'declined', note: reason, successMsg: 'Quote declined.');
+
+  Future<void> _respond({
+    required String status,
+    String? note,
+    required String successMsg,
+  }) async {
     final current = state;
-    if (current is! EnquiryDetailLoaded) return;
+    if (current is! EnquiryDetailLoaded || current.busy) return;
+    emit(EnquiryDetailLoaded(current.enquiry, busy: true));
     final result = await _updateEnquiryStatus(
       enquiryId: enquiryId,
       status: status,
+      note: note,
     );
+    if (isClosed) return;
     result.fold(
-      onSuccess: (enquiry) => emit(EnquiryDetailLoaded(enquiry)),
-      onFailure: (failure) => emit(EnquiryDetailError(failure.message)),
+      onSuccess: (enquiry) =>
+          emit(EnquiryDetailLoaded(enquiry, notice: successMsg)),
+      onFailure: (failure) => emit(
+        EnquiryDetailLoaded(
+          current.enquiry,
+          notice: failure.message,
+          isErrorNotice: true,
+        ),
+      ),
     );
   }
 }

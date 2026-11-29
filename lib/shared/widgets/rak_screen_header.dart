@@ -14,12 +14,14 @@ class RakScreenHeader extends StatelessWidget {
     required this.subtitle,
     this.onBack,
     this.contentGap,
+    this.titleStyle,
   });
 
   final String title;
   final String subtitle;
   final VoidCallback? onBack;
   final double? contentGap;
+  final TextStyle? titleStyle;
 
   @override
   Widget build(BuildContext context) {
@@ -95,7 +97,7 @@ class RakScreenHeader extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  FigText(title, style: AppText.screenTitle),
+                  FigText(title, style: titleStyle ?? AppText.screenTitle),
                   SizedBox(height: context.s(4)),
                   FigText(subtitle, style: AppText.caption),
                 ],

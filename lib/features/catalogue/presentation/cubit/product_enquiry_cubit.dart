@@ -30,22 +30,28 @@ class ProductEnquiryCubit extends Cubit<ProductEnquiryState> {
   final String? productId;
   final String? accountId;
 
-  Future<void> submit(EnquiryDraft draft) async {
+  Future<void> submit(
+    EnquiryDraft draft, {
+    String? selectedProductId,
+  }) async {
     final current = state;
     if (current is! ProductEnquiryReady || current.submitting) return;
-    final message = draft.composedMessage;
-    if (message.isEmpty) {
+    if (draft.notes.trim().isEmpty) {
       emit(
         const ProductEnquiryReady(
-          errorMessage: 'Tell us what you need quoted.',
+          errorMessage: 'Please enter a message.',
         ),
       );
       return;
     }
+    final message = draft.composedMessage;
     emit(const ProductEnquiryReady(submitting: true));
+    final resolvedProductId = selectedProductId ?? productId;
     final result = await _submitProductEnquiry(
       message: message,
-      productId: productId,
+      productId: (resolvedProductId != null && resolvedProductId.isNotEmpty)
+          ? resolvedProductId
+          : null,
       accountId: accountId,
     );
     if (isClosed) return;

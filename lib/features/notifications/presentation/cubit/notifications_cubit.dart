@@ -59,25 +59,40 @@ class NotificationsCubit extends Cubit<NotificationsState> {
   final RecheckNotificationAccess _recheckNotificationAccess;
   final String accountId;
   final bool pushPermissionGranted;
+  bool _isLoading = false;
+  bool _hasLoaded = false;
 
-  Future<void> load() async {
-    emit(const NotificationsLoading());
-    final result = await _getNotifications(accountId);
-    result.fold(
-      onSuccess: (notifications) {
-        if (notifications.isEmpty) {
-          emit(const NotificationsEmpty());
-          return;
-        }
-        emit(
-          NotificationsLoaded(
-            notifications: notifications,
-            pushPermissionGranted: pushPermissionGranted,
-          ),
-        );
-      },
-      onFailure: (failure) => emit(NotificationsError(failure.message)),
-    );
+  Future<void> load({bool forceRefresh = false}) async {
+    if (_isLoading) return;
+    if (_hasLoaded &&
+        !forceRefresh &&
+        (state is NotificationsLoaded || state is NotificationsEmpty)) {
+      return;
+    }
+    _isLoading = true;
+    try {
+      emit(const NotificationsLoading());
+      final result = await _getNotifications(accountId);
+      if (isClosed) return;
+      result.fold(
+        onSuccess: (notifications) {
+          _hasLoaded = true;
+          if (notifications.isEmpty) {
+            emit(const NotificationsEmpty());
+            return;
+          }
+          emit(
+            NotificationsLoaded(
+              notifications: notifications,
+              pushPermissionGranted: pushPermissionGranted,
+            ),
+          );
+        },
+        onFailure: (failure) => emit(NotificationsError(failure.message)),
+      );
+    } finally {
+      _isLoading = false;
+    }
   }
 
   Future<void> open(InAppNotification notification) async {

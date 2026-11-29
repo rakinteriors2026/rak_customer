@@ -22,6 +22,7 @@ import 'package:rak_customer/shared/widgets/fig_text.dart';
 import 'package:rak_customer/shared/widgets/product_artwork.dart';
 import 'package:rak_customer/shared/widgets/rak_button.dart';
 import 'package:rak_customer/shared/widgets/rak_page.dart';
+import 'package:rak_customer/shared/widgets/rak_toast.dart';
 
 class CartPage extends StatelessWidget {
   const CartPage({super.key, this.accountId});
@@ -88,7 +89,14 @@ class _CartView extends StatelessWidget {
       stream: sl<ShopBranchRepository>().watchSelected(),
       builder: (context, snapshot) {
         final branch = snapshot.data ?? ShopBranch.kochi;
-        return BlocBuilder<CartCubit, CartState>(
+        return BlocConsumer<CartCubit, CartState>(
+          listenWhen: (previous, current) =>
+              current is CartLoaded && current.notice != null,
+          listener: (context, state) {
+            if (state is CartLoaded && state.notice != null) {
+              RakToast.error(context, state.notice!);
+            }
+          },
           builder: (context, state) {
             final empty = state is CartEmpty;
             return RakPage(
@@ -96,30 +104,45 @@ class _CartView extends StatelessWidget {
               subtitle: empty
                   ? 'Find a piece you will love.'
                   : '${branch.name} · ${branch.area}',
-              onBack: context.canPop() ? () => context.pop() : null,
+              titleStyle: empty
+                  ? AppText.screenTitle.copyWith(fontSize: 18)
+                  : null,
+              onBack: () =>
+                  context.canPop() ? context.pop() : context.go('/shop'),
               child: switch (state) {
                 CartLoading() => const AppLoading(),
-                CartEmpty() => ListView(
-                  padding: context.figPagePadding,
-                  children: [
-                    FigText('Nothing in your cart yet', style: AppText.heading),
-                    SizedBox(height: context.s(12)),
-                    FigText(
-                      'Explore furniture and home accents, or revisit your saved products.',
-                      style: AppText.body,
-                      color: AppColors.muted,
+                CartEmpty() => Center(
+                  child: SingleChildScrollView(
+                    padding: context.figPagePadding,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        FigText(
+                          'Nothing in your cart yet',
+                          style: AppText.screenTitle.copyWith(fontSize: 17),
+                          textAlign: TextAlign.center,
+                        ),
+                        SizedBox(height: context.s(12)),
+                        FigText(
+                          'Explore furniture and home accents, or revisit your saved products.',
+                          style: AppText.body,
+                          color: AppColors.muted,
+                          textAlign: TextAlign.center,
+                        ),
+                        SizedBox(height: context.s(20)),
+                        RakButton(
+                          label: 'Back to shop',
+                          onPressed: () => context.go('/shop'),
+                        ),
+                        SizedBox(height: context.s(12)),
+                        TextButton(
+                          onPressed: () => context.go('/favourites'),
+                          child: const Text('Go to favourites'),
+                        ),
+                      ],
                     ),
-                    SizedBox(height: context.s(12)),
-                    RakButton(
-                      label: 'Back to shop',
-                      onPressed: () => context.go('/shop'),
-                    ),
-                    SizedBox(height: context.s(12)),
-                    TextButton(
-                      onPressed: () => context.go('/favourites'),
-                      child: const Text('Go to favourites'),
-                    ),
-                  ],
+                  ),
                 ),
                 CartError(:final message) => AppErrorState(
                   message: message,
@@ -185,10 +208,16 @@ class _CartBody extends StatelessWidget {
         _MoneyLine(label: 'Delivery', amount: delivery),
         SizedBox(height: context.s(8)),
         Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            const Expanded(child: FigText('Total', style: AppText.caption)),
-            FigText(MoneyFormatter.format(total), style: AppText.display),
+            const Expanded(child: FigText('Total', style: AppText.label)),
+            FigText(
+              MoneyFormatter.format(total),
+              style: AppText.screenTitle.copyWith(
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ],
         ),
         SizedBox(height: context.s(4)),

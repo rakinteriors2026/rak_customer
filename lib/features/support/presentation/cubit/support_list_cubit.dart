@@ -33,19 +33,34 @@ class SupportListCubit extends Cubit<SupportListState> {
 
   final GetSupportQueries _getSupportQueries;
   final String accountId;
+  bool _isLoading = false;
+  bool _hasLoaded = false;
 
-  Future<void> load() async {
-    emit(const SupportListLoading());
-    final result = await _getSupportQueries(accountId);
-    result.fold(
-      onSuccess: (queries) {
-        if (queries.isEmpty) {
-          emit(const SupportListEmpty());
-          return;
-        }
-        emit(SupportListLoaded(queries));
-      },
-      onFailure: (failure) => emit(SupportListError(failure.message)),
-    );
+  Future<void> load({bool forceRefresh = false}) async {
+    if (_isLoading) return;
+    if (_hasLoaded &&
+        !forceRefresh &&
+        (state is SupportListLoaded || state is SupportListEmpty)) {
+      return;
+    }
+    _isLoading = true;
+    try {
+      emit(const SupportListLoading());
+      final result = await _getSupportQueries(accountId);
+      if (isClosed) return;
+      result.fold(
+        onSuccess: (queries) {
+          _hasLoaded = true;
+          if (queries.isEmpty) {
+            emit(const SupportListEmpty());
+            return;
+          }
+          emit(SupportListLoaded(queries));
+        },
+        onFailure: (failure) => emit(SupportListError(failure.message)),
+      );
+    } finally {
+      _isLoading = false;
+    }
   }
 }

@@ -17,10 +17,11 @@ import 'package:rak_customer/shared/formatters/phone_formatter.dart';
 import 'package:rak_customer/shared/widgets/rak_button.dart';
 import 'package:rak_customer/shared/widgets/rak_page.dart';
 import 'package:rak_customer/shared/widgets/rak_status_banner.dart';
+import 'package:rak_customer/shared/widgets/rak_text_field.dart';
+import 'package:rak_customer/shared/widgets/rak_toast.dart';
 
 class OtpEntryPage extends StatelessWidget {
   const OtpEntryPage({super.key, required this.challenge});
-
   final OtpChallenge challenge;
 
   @override
@@ -65,12 +66,22 @@ class _OtpEntryViewState extends State<_OtpEntryView> {
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<OtpEntryCubit, OtpEntryState>(
-      listenWhen: (previous, current) => current is OtpEntrySuccess,
+      listenWhen: (previous, current) {
+        if (current is OtpEntrySuccess) return true;
+        if (current is OtpEntryReady && current.error != null) {
+          final prevErr = previous is OtpEntryReady ? previous.error : null;
+          return prevErr != current.error;
+        }
+        return false;
+      },
       listener: (context, state) {
         if (state is OtpEntrySuccess) {
+          RakToast.success(context, 'Signed in successfully.');
           context.read<SessionCubit>().signedIn(state.account);
           final from = AuthReturn.readFrom(GoRouterState.of(context).uri);
-          context.go(from ?? '/shop');
+          context.go(from ?? '/home');
+        } else if (state is OtpEntryReady && state.error != null) {
+          RakToast.error(context, state.error!);
         }
       },
       buildWhen: (previous, current) {
@@ -103,7 +114,7 @@ class _OtpEntryViewState extends State<_OtpEntryView> {
                 ).textTheme.bodyMedium?.copyWith(color: AppColors.muted),
               ),
               const SizedBox(height: AppSpacing.md),
-              TextField(
+              RakTextField(
                 controller: _controller,
                 focusNode: _focusNode,
                 keyboardType: TextInputType.number,
@@ -111,10 +122,8 @@ class _OtpEntryViewState extends State<_OtpEntryView> {
                 readOnly: state.submitting,
                 style: Theme.of(context).textTheme.headlineSmall,
                 inputFormatters: const [OtpInputFormatter()],
-                decoration: InputDecoration(
-                  hintText: '2  4  8  6  1  0',
-                  errorText: state.error,
-                ),
+                hintText: '2  4  8  6  1  0',
+                errorText: state.error,
                 onSubmitted: state.submitting
                     ? null
                     : context.read<OtpEntryCubit>().submit,

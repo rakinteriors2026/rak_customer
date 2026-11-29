@@ -13,12 +13,16 @@ class RakInfoCard extends StatelessWidget {
     required this.detail,
     this.onTap,
     this.shadow,
+    this.titleStyle,
+    this.detailStyle,
   });
 
   final String title;
   final String detail;
   final VoidCallback? onTap;
   final List<BoxShadow>? shadow;
+  final TextStyle? titleStyle;
+  final TextStyle? detailStyle;
 
   @override
   Widget build(BuildContext context) {
@@ -47,13 +51,15 @@ class RakInfoCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: AppText.title.fig(context)),
+                  Text(title, style: titleStyle ?? AppText.title.fig(context)),
                   SizedBox(height: context.s(8)),
                   Text(
-                    detail,
-                    style: AppText.body
-                        .fig(context)
-                        .copyWith(color: AppColors.muted),
+                    detail.isNotEmpty ? detail : 'No correct location found',
+                    style:
+                        detailStyle ??
+                        AppText.body
+                            .fig(context)
+                            .copyWith(color: AppColors.muted),
                   ),
                 ],
               ),

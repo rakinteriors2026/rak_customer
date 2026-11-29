@@ -25,8 +25,8 @@ class ProjectListPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => sl<ProjectListCubit>()..load(accountId),
+    return BlocProvider.value(
+      value: sl<ProjectListCubit>()..load(accountId),
       child: _ProjectHub(accountId: accountId),
     );
   }
@@ -48,13 +48,8 @@ class _ProjectHubState extends State<_ProjectHub> {
     return RakPage(
       title: 'My projects',
       subtitle: 'Your home, from plan to handover.',
-      onBack: () {
-        if (context.canPop()) {
-          context.pop();
-        } else {
-          context.go('/account');
-        }
-      },
+      titleStyle: AppText.screenTitle.copyWith(fontSize: 18),
+      onBack: context.canPop() ? () => context.pop() : null,
       child: BlocBuilder<ProjectListCubit, ProjectListState>(
         builder: (context, state) {
           return switch (state) {
@@ -71,7 +66,7 @@ class _ProjectHubState extends State<_ProjectHub> {
                 const SizedBox(height: AppSpacing.md),
                 Text(
                   'No project linked yet',
-                  style: Theme.of(context).textTheme.headlineSmall,
+                  style: AppText.screenTitle.fig(context).copyWith(fontSize: 17),
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(

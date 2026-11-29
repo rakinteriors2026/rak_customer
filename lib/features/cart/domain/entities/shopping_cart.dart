@@ -10,6 +10,7 @@ class CartLine {
     required this.repriced,
     this.imageHint = 'placeholder',
     this.salesMode = 'fixed_price',
+    this.availableQuantity,
   });
 
   final String id;
@@ -22,6 +23,7 @@ class CartLine {
   final bool repriced;
   final String imageHint;
   final String salesMode;
+  final int? availableQuantity;
 
   String? get fulfilmentNote => switch (salesMode) {
     'made_to_order' => 'Made to order · about 6–8 weeks',
@@ -41,6 +43,7 @@ class CartLine {
       repriced: repriced,
       imageHint: imageHint,
       salesMode: salesMode,
+      availableQuantity: availableQuantity,
     );
   }
 }

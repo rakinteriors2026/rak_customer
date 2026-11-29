@@ -358,15 +358,24 @@ class _VisualiseAiPageState extends State<VisualiseAiPage> {
                   height: context.s(48),
                 ),
                 const SizedBox(height: AppSpacing.sm),
-                FigText('Start with a room photo', style: AppText.title),
+                FigText(
+                  'Start with a room photo',
+                  style: AppText.label.copyWith(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
                 const SizedBox(height: AppSpacing.xs),
                 FigText(
                   'Choose a bright, wide photo with the floor and walls visible.',
-                  style: AppText.body,
+                  style: AppText.body.copyWith(fontSize: 12),
                   color: AppColors.muted,
                 ),
                 const SizedBox(height: AppSpacing.xs),
-                FigText('JPG or PNG · Up to 10 MB', style: AppText.caption),
+                FigText(
+                  'JPG or PNG · Up to 10 MB',
+                  style: AppText.caption.copyWith(fontSize: 11),
+                ),
                 const SizedBox(height: AppSpacing.md),
                 RakButton(
                   label: 'Choose a photo',
@@ -376,15 +385,20 @@ class _VisualiseAiPageState extends State<VisualiseAiPage> {
             ),
           ),
           const SizedBox(height: AppSpacing.md),
-          const RakInfoCard(
+          RakInfoCard(
             title: 'A clearer view, a better idea',
             detail:
                 'Stand in a corner. Keep the room well lit and avoid people in the photo.',
+            titleStyle: AppText.label.fig(context).copyWith(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+            ),
+            detailStyle: AppText.caption.fig(context).copyWith(fontSize: 11.5),
           ),
           const SizedBox(height: AppSpacing.md),
           FigText(
             'Only your selected photo is used. Nothing is shared automatically.',
-            style: AppText.caption,
+            style: AppText.caption.copyWith(fontSize: 11),
           ),
         ],
       ),
@@ -403,6 +417,7 @@ class _VisualiseAiPageState extends State<VisualiseAiPage> {
     return RakPage(
       title: title,
       subtitle: subtitle,
+      titleStyle: AppText.screenTitle.copyWith(fontSize: 18),
       onBack: () => context.pop(),
       bottomBar: _CaptionBar(
         label: barLabel,
@@ -658,6 +673,7 @@ class VisualiseArPage extends StatelessWidget {
     return RakPage(
       title: title,
       subtitle: subtitle,
+      titleStyle: AppText.screenTitle.copyWith(fontSize: 18),
       onBack: () => context.pop(),
       bottomBar: _CaptionBar(
         label: barLabel,

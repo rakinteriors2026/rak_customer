@@ -13,11 +13,25 @@ class ShopBranchCubit extends Cubit<ShopBranch> {
 
   final GetSelectedShopBranch _getSelectedShopBranch;
   final SelectShopBranch _selectShopBranch;
+  bool _isLoading = false;
+  bool _hasLoaded = false;
 
-  Future<void> load() async {
-    final result = await _getSelectedShopBranch();
-    if (isClosed) return;
-    result.fold(onSuccess: emit, onFailure: (_) {});
+  Future<void> load({bool forceRefresh = false}) async {
+    if (_isLoading || (_hasLoaded && !forceRefresh)) return;
+    _isLoading = true;
+    try {
+      final result = await _getSelectedShopBranch();
+      if (isClosed) return;
+      result.fold(
+        onSuccess: (branch) {
+          _hasLoaded = true;
+          emit(branch);
+        },
+        onFailure: (_) {},
+      );
+    } finally {
+      _isLoading = false;
+    }
   }
 
   Future<void> select(String id) async {

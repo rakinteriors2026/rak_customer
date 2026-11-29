@@ -30,19 +30,32 @@ class ProjectListCubit extends Cubit<ProjectListState> {
       super(const ProjectListLoading());
 
   final GetMyProjects _getMyProjects;
+  bool _isLoading = false;
+  String? _attemptedAccountId;
 
-  Future<void> load(String accountId) async {
-    emit(const ProjectListLoading());
-    final result = await _getMyProjects(accountId: accountId);
-    result.fold(
-      onSuccess: (page) {
-        emit(
-          page.isEmpty
-              ? const ProjectListEmpty()
-              : ProjectListLoaded(page.items),
-        );
-      },
-      onFailure: (failure) => emit(ProjectListError(failure.message)),
-    );
+  Future<void> load(String accountId, {bool forceRefresh = false}) async {
+    if (_isLoading) return;
+    if (!forceRefresh && _attemptedAccountId == accountId) {
+      return;
+    }
+    _isLoading = true;
+    _attemptedAccountId = accountId;
+    try {
+      emit(const ProjectListLoading());
+      final result = await _getMyProjects(accountId: accountId);
+      if (isClosed) return;
+      result.fold(
+        onSuccess: (page) {
+          emit(
+            page.isEmpty
+                ? const ProjectListEmpty()
+                : ProjectListLoaded(page.items),
+          );
+        },
+        onFailure: (failure) => emit(ProjectListError(failure.message)),
+      );
+    } finally {
+      _isLoading = false;
+    }
   }
 }

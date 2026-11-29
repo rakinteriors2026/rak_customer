@@ -20,8 +20,8 @@ class ServicesPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => sl<ServiceListCubit>()..load(),
+    return BlocProvider.value(
+      value: sl<ServiceListCubit>()..load(),
       child: const _ServicesView(),
     );
   }
@@ -35,7 +35,7 @@ class _ServicesView extends StatelessWidget {
     return RakPage(
       title: 'What we do',
       subtitle: 'RAK interior services',
-      onBack: () => context.pop(),
+      onBack: context.canPop() ? () => context.pop() : null,
       child: BlocBuilder<ServiceListCubit, ServiceListState>(
         builder: (context, state) {
           return switch (state) {

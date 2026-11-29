@@ -2,22 +2,28 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rak_customer/core/di/injection.dart';
+import 'package:rak_customer/core/domain/entities/money.dart';
 import 'package:rak_customer/core/theme/app_colors.dart';
 import 'package:rak_customer/core/theme/app_scale.dart';
 import 'package:rak_customer/core/theme/app_spacing.dart';
+import 'package:rak_customer/core/theme/app_text.dart';
+import 'package:rak_customer/features/catalogue/domain/entities/product_enquiry.dart';
 import 'package:rak_customer/features/catalogue/domain/usecases/get_product_enquiry.dart';
 import 'package:rak_customer/features/catalogue/domain/usecases/list_product_enquiries.dart';
 import 'package:rak_customer/features/catalogue/domain/usecases/update_enquiry_status.dart';
 import 'package:rak_customer/features/catalogue/presentation/cubit/enquiry_detail_cubit.dart';
 import 'package:rak_customer/features/catalogue/presentation/cubit/enquiry_list_cubit.dart';
 import 'package:rak_customer/shared/formatters/date_formatter.dart';
+import 'package:rak_customer/shared/formatters/money_formatter.dart';
 import 'package:rak_customer/shared/widgets/app_empty_state.dart';
 import 'package:rak_customer/shared/widgets/app_error_state.dart';
-import 'package:rak_customer/shared/widgets/app_loading.dart';
+import 'package:rak_customer/shared/widgets/app_shimmer.dart';
 import 'package:rak_customer/shared/widgets/rak_button.dart';
 import 'package:rak_customer/shared/widgets/rak_info_card.dart';
 import 'package:rak_customer/shared/widgets/rak_page.dart';
 import 'package:rak_customer/shared/widgets/rak_status_banner.dart';
+import 'package:rak_customer/shared/widgets/rak_text_field.dart';
+import 'package:rak_customer/shared/widgets/rak_toast.dart';
 
 class EnquiryListPage extends StatelessWidget {
   const EnquiryListPage({super.key, this.accountId});
@@ -46,9 +52,10 @@ class _EnquiryListView extends StatelessWidget {
         return RakPage(
           title: 'Quote enquiries',
           subtitle: 'Separate from your cart and orders.',
-          onBack: () => context.pop(),
+          titleStyle: AppText.screenTitle.copyWith(fontSize: 18),
+          onBack: () => _leaveEnquiryPage(context),
           child: switch (state) {
-            EnquiryListLoading() => const AppLoading(),
+            EnquiryListLoading() => const ShimmerListSkeleton(itemCount: 4),
             EnquiryListEmpty() => AppEmptyState(
               title: 'No enquiries yet',
               message:
@@ -59,15 +66,25 @@ class _EnquiryListView extends StatelessWidget {
             ),
             EnquiryListError(:final message) => AppErrorState(
               message: message,
-              onRetry: () => context.read<EnquiryListCubit>().load(),
+              onRetry: () =>
+                  context.read<EnquiryListCubit>().load(forceRefresh: true),
             ),
             EnquiryListLoaded(:final enquiries) => ListView(
               padding: context.figPagePadding,
               children: [
                 for (final enquiry in enquiries) ...[
                   RakInfoCard(
-                    title: enquiry.statusLabel,
-                    detail: '${enquiry.id}\n${enquiry.summary}',
+                    title:
+                        '${enquiry.productName ?? 'Quote enquiry'} · ${enquiry.statusLabel}',
+                    detail: _listDetail(enquiry),
+                    titleStyle: AppText.label.fig(context).copyWith(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    detailStyle: AppText.caption.fig(context).copyWith(
+                      fontSize: 12,
+                      color: AppColors.muted,
+                    ),
                     onTap: () => context.push('/enquiries/${enquiry.id}'),
                   ),
                   const SizedBox(height: AppSpacing.md),
@@ -78,6 +95,15 @@ class _EnquiryListView extends StatelessWidget {
         );
       },
     );
+  }
+
+  String _listDetail(ProductEnquiry enquiry) {
+    final parts = <String>[
+      if (enquiry.quotedAmountMinor != null)
+        'Quoted: ${MoneyFormatter.format(Money(minorUnits: enquiry.quotedAmountMinor!, currency: enquiry.currency))}',
+      enquiry.summary,
+    ];
+    return parts.join('\n');
   }
 }
 
@@ -104,65 +130,91 @@ class _EnquiryDetailView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<EnquiryDetailCubit, EnquiryDetailState>(
+    return BlocConsumer<EnquiryDetailCubit, EnquiryDetailState>(
+      listenWhen: (previous, current) =>
+          current is EnquiryDetailLoaded && current.notice != null,
+      listener: (context, state) {
+        if (state is EnquiryDetailLoaded && state.notice != null) {
+          if (state.isErrorNotice) {
+            RakToast.error(context, state.notice!);
+          } else {
+            RakToast.success(context, state.notice!);
+          }
+        }
+      },
       builder: (context, state) {
         final enquiry = state is EnquiryDetailLoaded ? state.enquiry : null;
         return RakPage(
-          title: 'Enquiry',
+          title: enquiry?.productName ?? 'Enquiry',
           subtitle: enquiry == null
               ? 'Quote request'
               : 'Reference ${enquiry.id}',
-          onBack: () => context.pop(),
+          titleStyle: AppText.screenTitle.copyWith(fontSize: 18),
+          onBack: () => _leaveEnquiryPage(context),
           child: switch (state) {
-            EnquiryDetailLoading() => const AppLoading(),
+            EnquiryDetailLoading() => const ShimmerListSkeleton(itemCount: 3),
             EnquiryDetailError(:final message) => AppErrorState(
               message: message,
-              onRetry: () => context.read<EnquiryDetailCubit>().load(),
+              onRetry: () =>
+                  context.read<EnquiryDetailCubit>().load(forceRefresh: true),
             ),
-            EnquiryDetailLoaded(:final enquiry) => ListView(
+            EnquiryDetailLoaded(:final enquiry, :final busy) => ListView(
               padding: context.figPagePadding,
               children: [
-                RakStatusBanner(text: enquiry.statusLabel),
+                RakStatusBanner(text: 'Status · ${enquiry.statusLabel}'),
                 const SizedBox(height: AppSpacing.md),
+                if (enquiry.quotedAmountMinor != null) ...[
+                  RakInfoCard(
+                    title:
+                        'Quoted amount · ${MoneyFormatter.format(Money(minorUnits: enquiry.quotedAmountMinor!, currency: enquiry.currency))}',
+                    detail:
+                        enquiry.quoteNotes ??
+                        'Review the quoted amount and respond below.',
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                ],
                 RakInfoCard(
                   title: 'Submitted details',
                   detail: enquiry.message,
                 ),
+                if (enquiry.customerNotes != null) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  RakInfoCard(
+                    title: 'Your response',
+                    detail: enquiry.customerNotes!,
+                  ),
+                ],
                 const SizedBox(height: AppSpacing.md),
                 Text(
                   'Sent ${DateFormatter.displayDate(enquiry.createdAt)}',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
                 const SizedBox(height: AppSpacing.md),
-                if (enquiry.consultantNote != null) ...[
-                  RakInfoCard(
-                    title: 'Consultant',
-                    detail: enquiry.consultantNote!,
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                ],
-                Text(
-                  'This enquiry does not create a cart item or an order.',
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodyMedium?.copyWith(color: AppColors.muted),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                for (final status in enquiry.demoNextStatuses) ...[
+                if (enquiry.canRespond) ...[
                   RakButton(
-                    label: _statusAction(status),
-                    style: status == enquiry.demoNextStatuses.first
-                        ? RakButtonStyle.primary
-                        : RakButtonStyle.secondary,
-                    onPressed: () =>
-                        context.read<EnquiryDetailCubit>().advance(status),
+                    label: busy ? 'Submitting…' : 'Accept quote',
+                    loading: busy,
+                    onPressed: busy
+                        ? null
+                        : () => _promptResponse(context, accept: true),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  RakButton(
+                    label: 'Decline quote',
+                    style: RakButtonStyle.secondary,
+                    onPressed: busy
+                        ? null
+                        : () => _promptResponse(context, accept: false),
                   ),
                   const SizedBox(height: AppSpacing.sm),
                 ],
                 RakButton(
                   label: 'Back to shop',
                   style: RakButtonStyle.secondary,
-                  onPressed: () => context.go('/shop'),
+                  onPressed: () {
+                    if (context.canPop()) context.pop();
+                    context.go('/shop');
+                  },
                 ),
               ],
             ),
@@ -172,14 +224,50 @@ class _EnquiryDetailView extends StatelessWidget {
     );
   }
 
-  String _statusAction(String status) {
-    return switch (status) {
-      'contacted' => 'Mark consultant contacted',
-      'quote_prepared' => 'Mark quote prepared',
-      'accepted' => 'Accept quote',
-      'declined' => 'Decline quote',
-      'closed' => 'Close enquiry',
-      _ => status,
-    };
+  Future<void> _promptResponse(
+    BuildContext context, {
+    required bool accept,
+  }) async {
+    final controller = TextEditingController();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(accept ? 'Accept quote' : 'Decline quote'),
+        content: RakTextField(
+          controller: controller,
+          maxLines: 3,
+          hintText: accept
+              ? 'Optional note (e.g. Approved, please proceed.)'
+              : 'Optional reason (e.g. Exceeds budget)',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(accept ? 'Accept' : 'Decline'),
+          ),
+        ],
+      ),
+    );
+    final note = controller.text.trim();
+    controller.dispose();
+    if (confirmed != true || !context.mounted) return;
+    final cubit = context.read<EnquiryDetailCubit>();
+    if (accept) {
+      await cubit.accept(notes: note.isEmpty ? null : note);
+    } else {
+      await cubit.decline(reason: note.isEmpty ? null : note);
+    }
+  }
+}
+
+void _leaveEnquiryPage(BuildContext context) {
+  if (context.canPop()) {
+    context.pop();
+  } else {
+    context.go('/shop');
   }
 }
