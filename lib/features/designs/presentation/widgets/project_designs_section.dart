@@ -12,6 +12,7 @@ import 'package:rak_customer/features/designs/presentation/design_preview.dart';
 import 'package:rak_customer/features/designs/presentation/pages/design_viewer_page.dart';
 import 'package:rak_customer/shared/widgets/app_empty_state.dart';
 import 'package:rak_customer/shared/widgets/app_error_state.dart';
+import 'package:rak_customer/shared/widgets/app_shimmer.dart';
 import 'package:rak_customer/shared/widgets/fig_text.dart';
 
 class ProjectDesignsSection extends StatelessWidget {
@@ -48,6 +49,13 @@ class _DesignsBody extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<DesignsCubit, DesignsState>(
       builder: (context, state) {
+        if (!showHeading && state is DesignsEmpty) {
+          return const AppEmptyState(
+            title: 'No approved designs yet',
+            message: 'Approved and published drawings will appear here.',
+            icon: Icons.architecture_outlined,
+          );
+        }
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -59,10 +67,7 @@ class _DesignsBody extends StatelessWidget {
               const SizedBox(height: AppSpacing.sm),
             ],
             switch (state) {
-              DesignsLoading() => const Padding(
-                padding: EdgeInsets.symmetric(vertical: AppSpacing.lg),
-                child: Center(child: CircularProgressIndicator()),
-              ),
+              DesignsLoading() => const ShimmerListSkeleton(),
               DesignsEmpty() => const AppEmptyState(
                 title: 'No approved designs yet',
                 message: 'Approved and published drawings will appear here.',

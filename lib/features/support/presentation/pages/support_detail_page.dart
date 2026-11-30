@@ -127,7 +127,13 @@ class _QuestionThread extends StatelessWidget {
           SizedBox(height: context.s(28)),
           RakButton(
             label: 'Ask another question',
-            onPressed: () => context.go('/support'),
+            onPressed: () {
+              if (context.canPop()) {
+                context.pop();
+              } else {
+                context.go('/support');
+              }
+            },
           ),
           SizedBox(height: context.s(8)),
           RakButton(

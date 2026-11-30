@@ -42,9 +42,16 @@ class AboutUsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cardTitleStyle = AppText.label
+        .fig(context)
+        .copyWith(fontSize: 13, fontWeight: FontWeight.w600);
+    final cardDetailStyle = AppText.caption
+        .fig(context)
+        .copyWith(fontSize: 11.5, color: AppColors.muted);
     return RakPage(
       title: 'About RAK',
       subtitle: 'Spaces made around you.',
+      titleStyle: AppText.screenTitle.copyWith(fontSize: 16),
       onBack: () => context.pop(),
       child: ListView(
         padding: context.figPagePadding,
@@ -53,19 +60,21 @@ class AboutUsPage extends StatelessWidget {
           const SizedBox(height: AppSpacing.sm),
           Text(
             'Thoughtful interiors.\nPersonal to you.',
-            style: AppText.heading.fig(context),
+            style: AppText.screenTitle.fig(context).copyWith(fontSize: 15),
           ),
           const SizedBox(height: AppSpacing.sm),
           FigText(
             'RAK Interiors creates customised spaces for homes, flats and villas across South India.',
-            style: AppText.body,
+            style: AppText.body.copyWith(fontSize: 12),
             color: AppColors.muted,
           ),
           const SizedBox(height: AppSpacing.sm),
-          const RakInfoCard(
+          RakInfoCard(
             title: 'From design to installation',
             detail:
                 'Modular kitchens, wardrobes, living rooms and bedrooms, supported by an in-house manufacturing facility.',
+            titleStyle: cardTitleStyle,
+            detailStyle: cardDetailStyle,
           ),
           const SizedBox(height: AppSpacing.sm),
           RakButton(
@@ -92,9 +101,16 @@ class CustomerSupportPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cardTitleStyle = AppText.label
+        .fig(context)
+        .copyWith(fontSize: 14, fontWeight: FontWeight.w600);
+    final cardDetailStyle = AppText.caption
+        .fig(context)
+        .copyWith(fontSize: 12, color: AppColors.muted);
     return RakPage(
       title: 'Customer support',
       subtitle: 'Choose how you would like to reach us.',
+      titleStyle: AppText.screenTitle.copyWith(fontSize: 17),
       onBack: () => context.pop(),
       child: ListView(
         padding: context.figPagePadding,
@@ -103,14 +119,16 @@ class CustomerSupportPage extends StatelessWidget {
           const SizedBox(height: AppSpacing.sm),
           FigText(
             'Keep your work ID or project reference handy so the team can help you.',
-            style: AppText.body,
+            style: AppText.body.copyWith(fontSize: 13),
             color: AppColors.muted,
           ),
           const SizedBox(height: AppSpacing.sm),
-          const RakInfoCard(
+          RakInfoCard(
             title: 'Customer care',
             detail:
                 '${AccountContact.carePhoneDisplay}\n${AccountContact.careEmail}',
+            titleStyle: cardTitleStyle,
+            detailStyle: cardDetailStyle,
           ),
           const SizedBox(height: AppSpacing.sm),
           RakButton(
@@ -130,10 +148,12 @@ class CustomerSupportPage extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
-          const RakInfoCard(
+          RakInfoCard(
             title: 'Product service & warranty',
             detail:
                 '${AccountContact.servicePhoneDisplay}\n${AccountContact.serviceEmail}',
+            titleStyle: cardTitleStyle,
+            detailStyle: cardDetailStyle,
           ),
         ],
       ),

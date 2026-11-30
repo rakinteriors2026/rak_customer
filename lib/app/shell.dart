@@ -13,6 +13,13 @@ class AppShell extends StatelessWidget {
 
   final StatefulNavigationShell navigationShell;
 
+  void _selectTab(BuildContext context, int index, String path) {
+    context.go(path);
+    navigationShell.route.branches[index].navigatorKey.currentState?.popUntil(
+      (route) => route.isFirst,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final sessionState = context.watch<SessionCubit>().state;
@@ -47,14 +54,14 @@ class AppShell extends StatelessWidget {
                         icon: CupertinoIcons.house,
                         selectedIcon: CupertinoIcons.house_fill,
                         selected: navigationShell.currentIndex == 0,
-                        onTap: () => context.go('/home'),
+                        onTap: () => _selectTab(context, 0, '/home'),
                       ),
                       _Tab(
                         label: 'Inspiration',
                         icon: CupertinoIcons.photo,
                         selectedIcon: CupertinoIcons.photo_fill,
                         selected: navigationShell.currentIndex == 1,
-                        onTap: () => context.go('/showcase'),
+                        onTap: () => _selectTab(context, 1, '/showcase'),
                       ),
                       if (hasProjects)
                         _Tab(
@@ -62,21 +69,21 @@ class AppShell extends StatelessWidget {
                           icon: CupertinoIcons.square_grid_2x2,
                           selectedIcon: CupertinoIcons.square_grid_2x2_fill,
                           selected: navigationShell.currentIndex == 2,
-                          onTap: () => context.go('/projects'),
+                          onTap: () => _selectTab(context, 2, '/projects'),
                         ),
                       _Tab(
                         label: 'Shop',
                         icon: CupertinoIcons.bag,
                         selectedIcon: CupertinoIcons.bag_fill,
                         selected: navigationShell.currentIndex == 3,
-                        onTap: () => context.go('/shop'),
+                        onTap: () => _selectTab(context, 3, '/shop'),
                       ),
                       _Tab(
                         label: 'Account',
                         icon: CupertinoIcons.person,
                         selectedIcon: CupertinoIcons.person_fill,
                         selected: navigationShell.currentIndex == 4,
-                        onTap: () => context.go('/account'),
+                        onTap: () => _selectTab(context, 4, '/account'),
                       ),
                     ],
                   ),

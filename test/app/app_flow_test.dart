@@ -383,4 +383,63 @@ void main() {
       await releaseApp(tester);
     },
   );
+
+  testWidgets(
+    'ask another question from support detail preserves back navigation to showcase detail',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(800, 1800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await sl<SessionStorage>().saveSession(
+        const StoredSession(
+          accountId: SeedData.projectsAccountId,
+          accessToken: 'demo',
+          refreshToken: 'demo',
+        ),
+      );
+      final sessionCubit = sl<SessionCubit>();
+      await sessionCubit.restore();
+      await tester.pumpWidget(RakCustomerApp(sessionCubit: sessionCubit));
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text('Our Work'));
+      await tester.tap(find.text('Our Work'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(
+        find
+            .descendant(
+              of: find.byType(ListView),
+              matching: find.byType(InkWell),
+            )
+            .first,
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Discuss a similar project'));
+      await tester.pumpAndSettle();
+
+      final question = find
+          .descendant(
+            of: find.byType(ListView),
+            matching: find.byType(InkWell),
+          )
+          .last;
+      await tester.ensureVisible(question);
+      await tester.tap(question);
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text('Ask another question'));
+      await tester.tap(find.text('Ask another question'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('How can we help?'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Discuss a similar project'), findsOneWidget);
+      await releaseApp(tester);
+    },
+  );
 }

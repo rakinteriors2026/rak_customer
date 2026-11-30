@@ -52,7 +52,7 @@ class _EnquiryListView extends StatelessWidget {
         return RakPage(
           title: 'Quote enquiries',
           subtitle: 'Separate from your cart and orders.',
-          titleStyle: AppText.screenTitle.copyWith(fontSize: 18),
+          titleStyle: AppText.screenTitle.copyWith(fontSize: 17),
           onBack: () => _leaveEnquiryPage(context),
           child: switch (state) {
             EnquiryListLoading() => const ShimmerListSkeleton(itemCount: 4),
@@ -78,11 +78,11 @@ class _EnquiryListView extends StatelessWidget {
                         '${enquiry.productName ?? 'Quote enquiry'} · ${enquiry.statusLabel}',
                     detail: _listDetail(enquiry),
                     titleStyle: AppText.label.fig(context).copyWith(
-                      fontSize: 14,
+                      fontSize: 13.5,
                       fontWeight: FontWeight.w600,
                     ),
                     detailStyle: AppText.caption.fig(context).copyWith(
-                      fontSize: 12,
+                      fontSize: 11.5,
                       color: AppColors.muted,
                     ),
                     onTap: () => context.push('/enquiries/${enquiry.id}'),
@@ -144,12 +144,20 @@ class _EnquiryDetailView extends StatelessWidget {
       },
       builder: (context, state) {
         final enquiry = state is EnquiryDetailLoaded ? state.enquiry : null;
+        final cardTitleStyle = AppText.label.fig(context).copyWith(
+          fontSize: 13.5,
+          fontWeight: FontWeight.w600,
+        );
+        final cardDetailStyle = AppText.caption.fig(context).copyWith(
+          fontSize: 12,
+          color: AppColors.muted,
+        );
         return RakPage(
           title: enquiry?.productName ?? 'Enquiry',
           subtitle: enquiry == null
               ? 'Quote request'
               : 'Reference ${enquiry.id}',
-          titleStyle: AppText.screenTitle.copyWith(fontSize: 18),
+          titleStyle: AppText.screenTitle.copyWith(fontSize: 17),
           onBack: () => _leaveEnquiryPage(context),
           child: switch (state) {
             EnquiryDetailLoading() => const ShimmerListSkeleton(itemCount: 3),
@@ -170,24 +178,30 @@ class _EnquiryDetailView extends StatelessWidget {
                     detail:
                         enquiry.quoteNotes ??
                         'Review the quoted amount and respond below.',
+                    titleStyle: cardTitleStyle,
+                    detailStyle: cardDetailStyle,
                   ),
                   const SizedBox(height: AppSpacing.md),
                 ],
                 RakInfoCard(
                   title: 'Submitted details',
                   detail: enquiry.message,
+                  titleStyle: cardTitleStyle,
+                  detailStyle: cardDetailStyle,
                 ),
                 if (enquiry.customerNotes != null) ...[
                   const SizedBox(height: AppSpacing.md),
                   RakInfoCard(
                     title: 'Your response',
                     detail: enquiry.customerNotes!,
+                    titleStyle: cardTitleStyle,
+                    detailStyle: cardDetailStyle,
                   ),
                 ],
                 const SizedBox(height: AppSpacing.md),
                 Text(
                   'Sent ${DateFormatter.displayDate(enquiry.createdAt)}',
-                  style: Theme.of(context).textTheme.bodySmall,
+                  style: AppText.caption.fig(context).copyWith(fontSize: 11.5),
                 ),
                 const SizedBox(height: AppSpacing.md),
                 if (enquiry.canRespond) ...[

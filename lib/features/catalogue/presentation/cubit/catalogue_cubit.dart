@@ -144,7 +144,8 @@ class CatalogueCubit extends Cubit<CatalogueState> {
   }) async {
     if (_isLoading) return;
     final needProducts = forceRefresh || !_productsLoaded;
-    final needCategories = includeCategories && (forceRefresh || !_categoriesLoaded);
+    final needCategories =
+        includeCategories && (forceRefresh || !_categoriesLoaded);
     if (!needProducts && !needCategories) {
       if (categoryId != null && state is CatalogueLoaded) {
         selectCategory(categoryId);
@@ -155,7 +156,9 @@ class CatalogueCubit extends Cubit<CatalogueState> {
     if (needProducts) _productsLoaded = true;
     if (needCategories) _categoriesLoaded = true;
     try {
-      final existing = state is CatalogueLoaded ? state as CatalogueLoaded : null;
+      final existing = state is CatalogueLoaded
+          ? state as CatalogueLoaded
+          : null;
       if (existing == null) {
         emit(const CatalogueLoading());
       }
@@ -186,7 +189,8 @@ class CatalogueCubit extends Cubit<CatalogueState> {
       }
       emit(
         CatalogueLoaded(
-          categories: categoriesResult.valueOrNull ?? existing?.categories ?? const [],
+          categories:
+              categoriesResult.valueOrNull ?? existing?.categories ?? const [],
           allProducts: products,
           selectedCategoryId: categoryId ?? existing?.selectedCategoryId,
         ),

@@ -12,6 +12,7 @@ import 'package:rak_customer/features/updates/presentation/widgets/asset_thumbna
 import 'package:rak_customer/shared/formatters/date_formatter.dart';
 import 'package:rak_customer/shared/widgets/app_empty_state.dart';
 import 'package:rak_customer/shared/widgets/app_error_state.dart';
+import 'package:rak_customer/shared/widgets/app_shimmer.dart';
 import 'package:rak_customer/shared/widgets/fig_text.dart';
 
 class ProjectUpdatesSection extends StatelessWidget {
@@ -51,6 +52,13 @@ class _UpdatesBody extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<UpdatesCubit, UpdatesState>(
       builder: (context, state) {
+        if (!showHeading && state is UpdatesEmpty) {
+          return const AppEmptyState(
+            title: 'No site updates yet',
+            message: 'Published photos and notes from site will appear here.',
+            icon: Icons.photo_library_outlined,
+          );
+        }
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -62,10 +70,7 @@ class _UpdatesBody extends StatelessWidget {
               const SizedBox(height: AppSpacing.sm),
             ],
             switch (state) {
-              UpdatesLoading() => const Padding(
-                padding: EdgeInsets.symmetric(vertical: AppSpacing.lg),
-                child: Center(child: CircularProgressIndicator()),
-              ),
+              UpdatesLoading() => const ShimmerListSkeleton(),
               UpdatesEmpty() => const AppEmptyState(
                 title: 'No site updates yet',
                 message:

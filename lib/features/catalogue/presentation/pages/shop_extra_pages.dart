@@ -69,8 +69,9 @@ class FavouritesPage extends StatelessWidget {
                             previous.runtimeType != current.runtimeType,
                         builder: (context, state) {
                           return switch (state) {
-                            CatalogueLoading() =>
-                              const ShimmerListSkeleton(itemCount: 4),
+                            CatalogueLoading() => const ShimmerListSkeleton(
+                              itemCount: 4,
+                            ),
                             CatalogueEmpty() => AppEmptyState(
                               title: 'Nothing to show',
                               message:
@@ -349,47 +350,52 @@ class _FiltersPageState extends State<FiltersPage> {
       titleStyle: AppText.screenTitle.copyWith(fontSize: 18),
       onBack: () => _leaveShopPage(context),
       bottomBar: Container(
-        padding: EdgeInsets.fromLTRB(
-          context.s(20),
-          context.s(12),
-          context.s(20),
-          context.s(16),
-        ),
         decoration: const BoxDecoration(
           color: AppColors.surface,
           border: Border(top: BorderSide(color: AppColors.line)),
         ),
-        child: Row(
-          children: [
-            Expanded(
-              child: RakButton(
-                label: 'Reset',
-                style: RakButtonStyle.secondary,
-                onPressed: !hasActive
-                    ? null
-                    : () {
-                        sl<CatalogueCubit>().resetFilters();
-                        _leaveShopPage(context);
-                      },
-              ),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              context.s(20),
+              context.s(12),
+              context.s(20),
+              context.s(12),
             ),
-            SizedBox(width: context.s(12)),
-            Expanded(
-              flex: 2,
-              child: RakButton(
-                label: count > 0 ? 'Show $count results' : 'Show results',
-                onPressed: () {
-                  sl<CatalogueCubit>().applyFilters(
-                    sort: _sort,
-                    onlyInStock: _onlyInStock,
-                    salesModeFilter: _salesMode,
-                    clearSalesMode: _salesMode == null,
-                  );
-                  _leaveShopPage(context);
-                },
-              ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: RakButton(
+                    label: 'Reset',
+                    style: RakButtonStyle.secondary,
+                    onPressed: !hasActive
+                        ? null
+                        : () {
+                            sl<CatalogueCubit>().resetFilters();
+                            _leaveShopPage(context);
+                          },
+                  ),
+                ),
+                SizedBox(width: context.s(12)),
+                Expanded(
+                  flex: 2,
+                  child: RakButton(
+                    label: count > 0 ? 'Show $count results' : 'Show results',
+                    onPressed: () {
+                      sl<CatalogueCubit>().applyFilters(
+                        sort: _sort,
+                        onlyInStock: _onlyInStock,
+                        salesModeFilter: _salesMode,
+                        clearSalesMode: _salesMode == null,
+                      );
+                      _leaveShopPage(context);
+                    },
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
       child: ListView(
@@ -576,9 +582,7 @@ class _FilterChip extends StatelessWidget {
         decoration: BoxDecoration(
           color: selected ? AppColors.ink : AppColors.surface,
           borderRadius: BorderRadius.circular(context.s(20)),
-          border: Border.all(
-            color: selected ? AppColors.ink : AppColors.line,
-          ),
+          border: Border.all(color: selected ? AppColors.ink : AppColors.line),
         ),
         child: FigText(
           label,
@@ -787,7 +791,11 @@ class EnquirySentPage extends StatelessWidget {
                   color: AppColors.accent,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.check, color: AppColors.white, size: 48),
+                child: const Icon(
+                  Icons.check,
+                  color: AppColors.white,
+                  size: 48,
+                ),
               ),
             ),
             const SizedBox(height: AppSpacing.lg),

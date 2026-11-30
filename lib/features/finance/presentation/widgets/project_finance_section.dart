@@ -50,6 +50,14 @@ class _FinanceBody extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<FinanceCubit, FinanceState>(
       builder: (context, state) {
+        if (!showHeading && state is FinanceEmpty) {
+          return const AppEmptyState(
+            title: 'Balance not yet available',
+            message:
+                'Published payment figures from finance will appear here.',
+            icon: Icons.account_balance_wallet_outlined,
+          );
+        }
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

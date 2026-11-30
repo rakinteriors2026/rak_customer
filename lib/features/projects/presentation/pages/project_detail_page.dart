@@ -9,7 +9,7 @@ import 'package:rak_customer/features/projects/domain/entities/interior_project.
 import 'package:rak_customer/features/projects/presentation/cubit/project_detail_cubit.dart';
 import 'package:rak_customer/shared/formatters/date_formatter.dart';
 import 'package:rak_customer/shared/widgets/app_error_state.dart';
-import 'package:rak_customer/shared/widgets/app_loading.dart';
+import 'package:rak_customer/shared/widgets/app_shimmer.dart';
 
 class ProjectDetailPage extends StatelessWidget {
   const ProjectDetailPage({
@@ -85,7 +85,7 @@ class _ProjectDetailView extends StatelessWidget {
       body: BlocBuilder<ProjectDetailCubit, ProjectDetailState>(
         builder: (context, state) {
           return switch (state) {
-            ProjectDetailLoading() => const AppLoading(),
+            ProjectDetailLoading() => const ShimmerListSkeleton(),
             ProjectDetailError(:final message) => AppErrorState(
               message: message,
               onRetry: () => context.read<ProjectDetailCubit>().load(

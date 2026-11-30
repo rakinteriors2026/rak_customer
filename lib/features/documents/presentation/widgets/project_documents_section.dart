@@ -15,6 +15,7 @@ import 'package:rak_customer/features/documents/presentation/pages/document_view
 import 'package:rak_customer/shared/formatters/date_formatter.dart';
 import 'package:rak_customer/shared/widgets/app_empty_state.dart';
 import 'package:rak_customer/shared/widgets/app_error_state.dart';
+import 'package:rak_customer/shared/widgets/app_shimmer.dart';
 import 'package:rak_customer/shared/widgets/fig_text.dart';
 import 'package:rak_customer/shared/widgets/rak_photo.dart';
 
@@ -52,6 +53,14 @@ class _DocumentsBody extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<DocumentsCubit, DocumentsState>(
       builder: (context, state) {
+        if (!showHeading && state is DocumentsEmpty) {
+          return const AppEmptyState(
+            title: 'No documents yet',
+            message:
+                'Published agreements, quotations, and invoices will appear here.',
+            icon: Icons.description_outlined,
+          );
+        }
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -60,10 +69,7 @@ class _DocumentsBody extends StatelessWidget {
               const SizedBox(height: AppSpacing.sm),
             ],
             switch (state) {
-              DocumentsLoading() => const Padding(
-                padding: EdgeInsets.symmetric(vertical: AppSpacing.lg),
-                child: Center(child: CircularProgressIndicator()),
-              ),
+              DocumentsLoading() => const ShimmerListSkeleton(),
               DocumentsEmpty() => const AppEmptyState(
                 title: 'No documents yet',
                 message:

@@ -70,7 +70,7 @@ class _CreateQueryViewState extends State<_CreateQueryView> {
       listener: (context, state) {
         if (state is CreateQuerySuccess) {
           RakToast.success(context, 'Support query sent.');
-          context.go('/support/${state.query.id}');
+          context.pushReplacement('/support/${state.query.id}');
         } else if (state is CreateQueryReady && state.errorMessage != null) {
           RakToast.error(context, state.errorMessage!);
         }

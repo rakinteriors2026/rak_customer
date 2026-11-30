@@ -661,7 +661,7 @@ class _CatalogueSectionHeader extends StatelessWidget {
               Flexible(
                 child: FigText(
                   categoryTitle,
-                  style: AppText.title,
+                  style: AppText.title.copyWith(fontSize: 14),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),

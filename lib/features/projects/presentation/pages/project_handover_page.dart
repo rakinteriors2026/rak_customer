@@ -12,7 +12,7 @@ import 'package:rak_customer/features/projects/presentation/cubit/project_detail
 import 'package:rak_customer/shared/formatters/date_formatter.dart';
 import 'package:rak_customer/shared/widgets/app_empty_state.dart';
 import 'package:rak_customer/shared/widgets/app_error_state.dart';
-import 'package:rak_customer/shared/widgets/app_loading.dart';
+import 'package:rak_customer/shared/widgets/app_shimmer.dart';
 import 'package:rak_customer/shared/widgets/fig_text.dart';
 import 'package:rak_customer/shared/widgets/rak_page.dart';
 import 'package:rak_customer/shared/widgets/rak_photo.dart';
@@ -52,7 +52,7 @@ class _HandoverView extends StatelessWidget {
           ProjectDetailLoading() => const RakPage(
             title: 'Handover',
             subtitle: 'Final stage of your project',
-            child: AppLoading(),
+            child: ShimmerListSkeleton(),
           ),
           ProjectDetailError(:final message) => RakPage(
             title: 'Handover',

@@ -63,9 +63,15 @@ class AccountQuietLink extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  FigText(item.title, style: AppText.label),
+                  FigText(
+                    item.title,
+                    style: AppText.label.copyWith(fontSize: 13),
+                  ),
                   SizedBox(height: context.s(2)),
-                  FigText(item.detail, style: AppText.caption),
+                  FigText(
+                    item.detail,
+                    style: AppText.caption.copyWith(fontSize: 11.5),
+                  ),
                 ],
               ),
             ),
@@ -106,7 +112,11 @@ class AccountTextAction extends StatelessWidget {
           children: [
             Icon(icon, size: context.s(18), color: ink),
             SizedBox(width: context.s(14)),
-            FigText(label, style: AppText.label, color: ink),
+            FigText(
+              label,
+              style: AppText.label.copyWith(fontSize: 13),
+              color: ink,
+            ),
           ],
         ),
       ),

@@ -58,12 +58,12 @@ class _AccountPageState extends State<AccountPage> {
                           children: [
                             FigText(
                               account.phone,
-                              style: AppText.screenTitle,
+                              style: AppText.title.copyWith(fontSize: 15),
                             ),
                             SizedBox(height: context.s(2)),
-                            const FigText(
+                            FigText(
                               'Verified mobile · View account details',
-                              style: AppText.caption,
+                              style: AppText.caption.copyWith(fontSize: 11.5),
                             ),
                           ],
                         ),
@@ -135,7 +135,7 @@ class _AccountPageState extends State<AccountPage> {
                       icon: CupertinoIcons.house,
                       title: 'Projects',
                       detail: 'Your interior workspace',
-                      onTap: () => context.push('/projects'),
+                      onTap: () => context.go('/projects'),
                     ),
                     AccountLinkItem(
                       icon: CupertinoIcons.chat_bubble,
@@ -215,7 +215,7 @@ class _GuestAccountView extends StatelessWidget {
                 icon: CupertinoIcons.house,
                 title: 'Projects',
                 detail: 'Interior work linked to your account',
-                onTap: () => context.push('/projects'),
+                onTap: () => context.go('/projects'),
               ),
               AccountLinkItem(
                 icon: CupertinoIcons.cube_box,
