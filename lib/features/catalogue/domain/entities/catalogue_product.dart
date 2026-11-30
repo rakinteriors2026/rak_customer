@@ -29,6 +29,7 @@ class CatalogueProduct {
     this.modelGlbUrl,
     this.modelUsdzUrl,
     this.spinFrameUrls = const [],
+    this.availableQuantity,
   });
 
   final String id;
@@ -56,6 +57,9 @@ class CatalogueProduct {
 
   /// Ordered frames for a 360° spin viewer. Empty when unavailable.
   final List<String> spinFrameUrls;
+
+  /// Available stock quantity when reported by the backend; null if unbounded.
+  final int? availableQuantity;
 
   bool get canAddToCart =>
       salesMode == SalesMode.fixedPrice || salesMode == SalesMode.madeToOrder;

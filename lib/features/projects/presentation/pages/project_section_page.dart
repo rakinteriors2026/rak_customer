@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rak_customer/core/theme/app_scale.dart';
+import 'package:rak_customer/core/theme/app_text.dart';
 import 'package:rak_customer/shared/widgets/rak_page.dart';
 
 class ProjectSectionPage extends StatelessWidget {
@@ -22,6 +23,7 @@ class ProjectSectionPage extends StatelessWidget {
     return RakPage(
       title: title,
       subtitle: subtitle,
+      titleStyle: AppText.screenTitle.copyWith(fontSize: 17),
       onBack: () {
         final destination = returnTo;
         if (destination != null) {
@@ -34,7 +36,17 @@ class ProjectSectionPage extends StatelessWidget {
         }
         context.go('/account');
       },
-      child: ListView(padding: context.figPagePadding, children: [child]),
+      child: CustomScrollView(
+        slivers: [
+          SliverPadding(
+            padding: context.figPagePadding,
+            sliver: SliverFillRemaining(
+              hasScrollBody: false,
+              child: child,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

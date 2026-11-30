@@ -12,7 +12,7 @@ import 'package:rak_customer/features/projects/presentation/cubit/project_list_c
 import 'package:rak_customer/shared/formatters/date_formatter.dart';
 import 'package:rak_customer/shared/widgets/fig_text.dart';
 import 'package:rak_customer/shared/widgets/app_error_state.dart';
-import 'package:rak_customer/shared/widgets/app_loading.dart';
+import 'package:rak_customer/shared/widgets/app_shimmer.dart';
 import 'package:rak_customer/shared/widgets/rak_button.dart';
 import 'package:rak_customer/shared/widgets/rak_hero_room.dart';
 import 'package:rak_customer/shared/widgets/rak_page.dart';
@@ -25,8 +25,8 @@ class ProjectListPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => sl<ProjectListCubit>()..load(accountId),
+    return BlocProvider.value(
+      value: sl<ProjectListCubit>()..load(accountId),
       child: _ProjectHub(accountId: accountId),
     );
   }
@@ -48,17 +48,12 @@ class _ProjectHubState extends State<_ProjectHub> {
     return RakPage(
       title: 'My projects',
       subtitle: 'Your home, from plan to handover.',
-      onBack: () {
-        if (context.canPop()) {
-          context.pop();
-        } else {
-          context.go('/account');
-        }
-      },
+      titleStyle: AppText.screenTitle.copyWith(fontSize: 18),
+      onBack: context.canPop() ? () => context.pop() : null,
       child: BlocBuilder<ProjectListCubit, ProjectListState>(
         builder: (context, state) {
           return switch (state) {
-            ProjectListLoading() => const AppLoading(),
+            ProjectListLoading() => const ShimmerListSkeleton(),
             ProjectListError(:final message) => AppErrorState(
               message: message,
               onRetry: () =>
@@ -71,7 +66,7 @@ class _ProjectHubState extends State<_ProjectHub> {
                 const SizedBox(height: AppSpacing.md),
                 Text(
                   'No project linked yet',
-                  style: Theme.of(context).textTheme.headlineSmall,
+                  style: AppText.screenTitle.fig(context).copyWith(fontSize: 17),
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
@@ -151,7 +146,10 @@ class _HubBody extends StatelessWidget {
           child: Row(
             children: [
               Expanded(
-                child: FigText(selected.name, style: AppText.heading),
+                child: FigText(
+                  selected.name,
+                  style: AppText.heading.copyWith(fontSize: 17),
+                ),
               ),
               if (projects.length > 1)
                 Icon(
@@ -170,7 +168,7 @@ class _HubBody extends StatelessWidget {
                 progress == null
                     ? selected.phaseLabel
                     : '${selected.phaseLabel} · $progress%',
-                style: AppText.body,
+                style: AppText.body.copyWith(fontSize: 13),
                 color: AppColors.muted,
               ),
             ),
@@ -270,9 +268,9 @@ class _QuietLink extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  FigText(title, style: AppText.label),
+                  FigText(title, style: AppText.label.copyWith(fontSize: 13)),
                   SizedBox(height: context.s(2)),
-                  FigText(detail, style: AppText.caption),
+                  FigText(detail, style: AppText.caption.copyWith(fontSize: 11)),
                 ],
               ),
             ),

@@ -8,11 +8,8 @@ import 'package:rak_customer/core/di/injection.dart';
 import 'package:rak_customer/core/domain/entities/money.dart';
 import 'package:rak_customer/core/domain/entities/shop_branch.dart';
 import 'package:rak_customer/core/theme/app_colors.dart';
-import 'package:rak_customer/core/theme/app_layout.dart';
-import 'package:rak_customer/core/theme/app_radii.dart';
 import 'package:rak_customer/core/theme/app_scale.dart';
 import 'package:rak_customer/core/theme/app_text.dart';
-import 'package:rak_customer/core/theme/app_theme.dart';
 import 'package:rak_customer/features/catalogue/domain/entities/catalogue_product.dart';
 import 'package:rak_customer/features/catalogue/presentation/cubit/catalogue_cubit.dart';
 import 'package:rak_customer/features/catalogue/presentation/cubit/favourites_cubit.dart';
@@ -20,22 +17,36 @@ import 'package:rak_customer/features/catalogue/presentation/cubit/shop_branch_c
 import 'package:rak_customer/shared/formatters/money_formatter.dart';
 import 'package:rak_customer/shared/widgets/app_empty_state.dart';
 import 'package:rak_customer/shared/widgets/app_error_state.dart';
-import 'package:rak_customer/shared/widgets/app_loading.dart';
+import 'package:rak_customer/shared/widgets/app_shimmer.dart';
 import 'package:rak_customer/shared/widgets/fig_text.dart';
 import 'package:rak_customer/shared/widgets/product_artwork.dart';
-import 'package:rak_customer/shared/widgets/rak_button.dart';
 import 'package:rak_customer/shared/widgets/rak_page.dart';
+import 'package:rak_customer/shared/widgets/rak_toast.dart';
 
-class CataloguePage extends StatelessWidget {
+class CataloguePage extends StatefulWidget {
   const CataloguePage({super.key, required this.watchCartCount});
 
   final Stream<int> Function() watchCartCount;
 
   @override
+  State<CataloguePage> createState() => _CataloguePageState();
+}
+
+class _CataloguePageState extends State<CataloguePage> {
+  late final CatalogueCubit _cubit;
+
+  @override
+  void initState() {
+    super.initState();
+    _cubit = sl<CatalogueCubit>()..load();
+    sl<FavouritesCubit>().load();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => sl<CatalogueCubit>()..load(),
-      child: _CatalogueView(watchCartCount: watchCartCount),
+    return BlocProvider.value(
+      value: _cubit,
+      child: _CatalogueView(watchCartCount: widget.watchCartCount),
     );
   }
 }
@@ -59,7 +70,7 @@ class _CatalogueView extends StatelessWidget {
         },
         builder: (context, state) {
           return switch (state) {
-            CatalogueLoading() => const AppLoading(),
+            CatalogueLoading() => const _CatalogueShimmer(),
             CatalogueEmpty() => const AppEmptyState(
               title: 'No products found',
               message: 'Try another category or check back soon.',
@@ -82,27 +93,110 @@ class _CatalogueScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return CustomScrollView(
-      key: const PageStorageKey('shop-scroll'),
-      slivers: [
-        SliverPadding(
-          padding: context.figPagePadding,
-          sliver: SliverList(
-            delegate: SliverChildListDelegate.fixed([
-              const _SearchRow(),
-              SizedBox(height: context.s(12)),
-              const _CategoryStrip(),
-              SizedBox(height: context.s(16)),
-              const _EditorialBanner(),
-              SizedBox(height: context.s(20)),
-              const _CatalogueSections(),
-              SizedBox(height: context.s(28)),
-              const _BespokeAndARServices(),
-              SizedBox(height: context.s(16)),
-            ]),
-          ),
-        ),
-      ],
+    final pagePad = context.figPagePadding;
+    return BlocBuilder<CatalogueCubit, CatalogueState>(
+      builder: (context, state) {
+        final loaded = state is CatalogueLoaded ? state : null;
+        final selectedCategoryId = loaded?.selectedCategoryId;
+        final products = loaded?.products ?? const <CatalogueProduct>[];
+        return CustomScrollView(
+          key: const PageStorageKey('shop-scroll'),
+          slivers: [
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(
+                pagePad.left,
+                pagePad.top,
+                pagePad.right,
+                0,
+              ),
+              sliver: const SliverToBoxAdapter(child: _SearchRow()),
+            ),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.only(
+                  top: context.s(12),
+                  bottom: context.s(16),
+                ),
+                child: const _CategoryStrip(),
+              ),
+            ),
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(
+                pagePad.left,
+                0,
+                pagePad.right,
+                0,
+              ),
+              sliver: SliverList(
+                delegate: SliverChildListDelegate.fixed([
+                  const _EditorialBanner(),
+                  SizedBox(height: context.s(20)),
+                  if (loaded != null)
+                    _CatalogueSectionHeader(
+                      loaded: loaded,
+                      selectedCategoryId: selectedCategoryId,
+                      productCount: products.length,
+                    ),
+                ]),
+              ),
+            ),
+            if (loaded != null && products.isEmpty)
+              SliverPadding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: pagePad.left,
+                  vertical: context.s(24),
+                ),
+                sliver: const SliverToBoxAdapter(
+                  child: AppEmptyState(
+                    title: 'Nothing in this category',
+                    message: 'Try another category or explore all pieces.',
+                    icon: Icons.chair_outlined,
+                  ),
+                ),
+              )
+            else if (products.isNotEmpty)
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(
+                  pagePad.left,
+                  context.s(14),
+                  pagePad.right,
+                  0,
+                ),
+                sliver: SliverGrid(
+                  delegate: SliverChildBuilderDelegate(
+                    (context, index) {
+                      final product = products[index];
+                      return ProductCard(
+                        key: ValueKey('${loaded?.sort}_${product.id}'),
+                        product: product,
+                        onTap: () =>
+                            context.push('/shop/products/${product.id}'),
+                      );
+                    },
+                    childCount: products.length,
+                  ),
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: context.productCrossAxisCount,
+                    mainAxisSpacing: context.s(14),
+                    crossAxisSpacing: context.s(14),
+                    mainAxisExtent: context.s(226),
+                  ),
+                ),
+              ),
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(
+                pagePad.left,
+                context.s(28),
+                pagePad.right,
+                pagePad.bottom + context.s(16),
+              ),
+              sliver: const SliverToBoxAdapter(
+                child: _BespokeAndARServices(),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }
@@ -237,7 +331,7 @@ class _CartButtonState extends State<_CartButton> {
       excludeSemantics: true,
       child: IconButton(
         tooltip: 'Cart',
-        onPressed: () => context.go('/cart'),
+        onPressed: () => context.push('/cart'),
         padding: EdgeInsets.zero,
         constraints: BoxConstraints.tight(Size.square(context.s(44))),
         icon: Stack(
@@ -370,10 +464,12 @@ class _CategoryStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocSelector<CatalogueCubit, CatalogueState, String?>(
-      selector: (state) =>
-          state is CatalogueLoaded ? state.selectedCategoryId : null,
-      builder: (context, selectedCategoryId) {
+    return BlocSelector<CatalogueCubit, CatalogueState, (String?, int)>(
+      selector: (state) => state is CatalogueLoaded
+          ? (state.selectedCategoryId, state.categories.length)
+          : (null, 0),
+      builder: (context, selected) {
+        final selectedCategoryId = selected.$1;
         final loaded = context.read<CatalogueCubit>().state;
         if (loaded is! CatalogueLoaded) return const SizedBox.shrink();
         final tabs = [
@@ -394,10 +490,14 @@ class _CategoryStrip extends StatelessWidget {
         return SingleChildScrollView(
           key: const PageStorageKey('shop-categories'),
           scrollDirection: Axis.horizontal,
+          padding: EdgeInsets.symmetric(horizontal: context.figPagePadding.left),
           child: Row(
-            children: tabs
-                .expand((t) => [t, SizedBox(width: context.s(8))])
-                .toList(),
+            children: [
+              for (var i = 0; i < tabs.length; i++) ...[
+                if (i > 0) SizedBox(width: context.s(8)),
+                tabs[i],
+              ],
+            ],
           ),
         );
       },
@@ -531,125 +631,97 @@ class _EditorialBanner extends StatelessWidget {
   }
 }
 
-class _CatalogueSections extends StatelessWidget {
-  const _CatalogueSections();
+class _CatalogueSectionHeader extends StatelessWidget {
+  const _CatalogueSectionHeader({
+    required this.loaded,
+    required this.selectedCategoryId,
+    required this.productCount,
+  });
+
+  final CatalogueLoaded loaded;
+  final String? selectedCategoryId;
+  final int productCount;
 
   @override
   Widget build(BuildContext context) {
-    return BlocSelector<CatalogueCubit, CatalogueState, String?>(
-      selector: (state) =>
-          state is CatalogueLoaded ? state.selectedCategoryId : null,
-      builder: (context, selectedCategoryId) {
-        final loaded = context.read<CatalogueCubit>().state;
-        if (loaded is! CatalogueLoaded) return const SizedBox.shrink();
-        final products = loaded.products;
-        if (products.isEmpty) {
-          return const AppEmptyState(
-            title: 'Nothing in this category',
-            message: 'Try another category or explore all pieces.',
-            icon: Icons.chair_outlined,
-          );
-        }
+    final categoryTitle = selectedCategoryId == null
+        ? 'All Pieces'
+        : loaded.categories
+            .firstWhere(
+              (c) => c.id == selectedCategoryId,
+              orElse: () => const CatalogueCategory(id: '', name: 'Pieces'),
+            )
+            .name;
 
-        final categoryTitle = selectedCategoryId == null
-            ? 'All Pieces'
-            : loaded.categories
-                .firstWhere(
-                  (c) => c.id == selectedCategoryId,
-                  orElse: () => const CatalogueCategory(id: '', name: 'Pieces'),
-                )
-                .name;
-
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Row(
-                  children: [
-                    FigText(categoryTitle, style: AppText.title),
-                    SizedBox(width: context.s(6)),
-                    Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: context.s(7),
-                        vertical: context.s(2),
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.canvas,
-                        borderRadius: BorderRadius.circular(context.s(10)),
-                      ),
-                      child: Text(
-                        '${products.length}',
-                        style: AppText.caption2.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.muted,
-                        ),
-                      ),
-                    ),
-                  ],
+    return Row(
+      children: [
+        Expanded(
+          child: Row(
+            children: [
+              Flexible(
+                child: FigText(
+                  categoryTitle,
+                  style: AppText.title.copyWith(fontSize: 14),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                GestureDetector(
-                  onTap: () => context.push('/shop/filters'),
-                  child: Row(
-                    children: [
-                      Text(
-                        'Sort & Filter',
-                        style: AppText.caption.copyWith(
-                          color: AppColors.brass,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                      SizedBox(width: context.s(2)),
-                      Icon(
-                        CupertinoIcons.chevron_right,
-                        size: context.s(11),
-                        color: AppColors.brass,
-                      ),
-                    ],
+              ),
+              SizedBox(width: context.s(6)),
+              Container(
+                padding: EdgeInsets.symmetric(
+                  horizontal: context.s(7),
+                  vertical: context.s(2),
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.canvas,
+                  borderRadius: BorderRadius.circular(context.s(10)),
+                ),
+                child: Text(
+                  '$productCount',
+                  style: AppText.caption2.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.muted,
                   ),
                 ),
+              ),
+            ],
+          ),
+        ),
+        SizedBox(width: context.s(8)),
+        GestureDetector(
+          onTap: () => context.push('/shop/filters'),
+          child: Row(
+            children: [
+              if (loaded.sort != CatalogueSort.featured ||
+                  loaded.onlyInStock ||
+                  loaded.salesModeFilter != null) ...[
+                Container(
+                  width: context.s(6),
+                  height: context.s(6),
+                  decoration: const BoxDecoration(
+                    color: AppColors.brass,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                SizedBox(width: context.s(5)),
               ],
-            ),
-            SizedBox(height: context.s(14)),
-            _ProductGrid(
-              products: products,
-              categoryKey: selectedCategoryId,
-            ),
-          ],
-        );
-      },
-    );
-  }
-}
-
-class _ProductGrid extends StatelessWidget {
-  const _ProductGrid({required this.products, required this.categoryKey});
-
-  final List<CatalogueProduct> products;
-  final String? categoryKey;
-
-  @override
-  Widget build(BuildContext context) {
-    return GridView.builder(
-      key: ValueKey(categoryKey),
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: products.length,
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: context.productCrossAxisCount,
-        mainAxisSpacing: context.s(14),
-        crossAxisSpacing: context.s(14),
-        mainAxisExtent: context.productCardExtent,
-      ),
-      itemBuilder: (context, index) {
-        final product = products[index];
-        return ProductCard(
-          key: ValueKey(product.id),
-          product: product,
-          onTap: () => context.push('/shop/products/${product.id}'),
-        );
-      },
+              Text(
+                'Sort & Filter',
+                style: AppText.caption.copyWith(
+                  color: AppColors.brass,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              SizedBox(width: context.s(2)),
+              Icon(
+                CupertinoIcons.chevron_right,
+                size: context.s(11),
+                color: AppColors.brass,
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
@@ -659,27 +731,6 @@ String _availabilityLabel(CatalogueProduct product) {
     SalesMode.fixedPrice => 'Ready stock',
     SalesMode.madeToOrder => 'Made to order',
     SalesMode.quotationOnly => 'Bespoke',
-  };
-}
-
-String _productMaterial(CatalogueProduct product) {
-  return switch (product.id) {
-    'prod_oak_table' => 'Solid European Oak · Natural Oil',
-    'prod_linen_sofa' => 'Natural Linen · Hardwood Frame',
-    'prod_brass_pendant' => 'Hand-spun Solid Brass',
-    'prod_wardrobe' => 'Bespoke Oak / Matte Lacquer',
-    'prod_rug' => '100% New Zealand Wool',
-    _ => product.specs.contains('oak')
-        ? 'Solid Oak Finish'
-        : 'Premium Architectural Finish',
-  };
-}
-
-String _deliveryHint(CatalogueProduct product) {
-  return switch (product.salesMode) {
-    SalesMode.fixedPrice => 'Delivers in 3–5 days',
-    SalesMode.madeToOrder => 'Made to order · 2–3 weeks',
-    SalesMode.quotationOnly => 'Custom lead time on site survey',
   };
 }
 
@@ -719,7 +770,7 @@ class ProductCard extends StatelessWidget {
             Stack(
               children: [
                 Container(
-                  height: context.s(140.0),
+                  height: context.s(124.0),
                   width: double.infinity,
                   color: AppColors.canvas,
                   child: ProductArtwork(
@@ -786,41 +837,6 @@ class ProductCard extends StatelessWidget {
                         height: 1.25,
                       ),
                       color: AppColors.ink,
-                    ),
-                  ),
-                  SizedBox(height: context.s(3)),
-                  // Material or finish
-                  Row(
-                    children: [
-                      Icon(
-                        CupertinoIcons.sparkles,
-                        size: context.s(10),
-                        color: AppColors.brass,
-                      ),
-                      SizedBox(width: context.s(3)),
-                      Expanded(
-                        child: Text(
-                          _productMaterial(product),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppText.caption2.copyWith(
-                            color: AppColors.ink,
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: context.s(3)),
-                  // Specs/Dimension line & Delivery hint
-                  Text(
-                    '${product.specs} · ${_deliveryHint(product)}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppText.caption2.copyWith(
-                      color: AppColors.muted,
-                      fontSize: 10,
                     ),
                   ),
                   SizedBox(height: context.s(6)),
@@ -910,6 +926,58 @@ class ProductCard extends StatelessWidget {
   }
 }
 
+class _CatalogueShimmer extends StatelessWidget {
+  const _CatalogueShimmer();
+
+  @override
+  Widget build(BuildContext context) {
+    final pagePad = context.figPagePadding;
+    return ListView(
+      padding: EdgeInsets.fromLTRB(
+        pagePad.left,
+        pagePad.top,
+        pagePad.right,
+        context.s(24),
+      ),
+      children: [
+        const AppShimmer(child: ShimmerBox(height: 44, radius: 12)),
+        SizedBox(height: context.s(12)),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: EdgeInsets.zero,
+          child: Row(
+            children: [
+              for (var i = 0; i < 4; i++) ...[
+                if (i > 0) SizedBox(width: context.s(8)),
+                const AppShimmer(
+                  child: ShimmerBox(width: 82, height: 34, radius: 20),
+                ),
+              ],
+            ],
+          ),
+        ),
+        SizedBox(height: context.s(16)),
+        const AppShimmer(child: ShimmerBox(height: 145, radius: 16)),
+        SizedBox(height: context.s(20)),
+        GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            mainAxisSpacing: context.s(12),
+            crossAxisSpacing: context.s(12),
+            childAspectRatio: 0.72,
+          ),
+          itemCount: 4,
+          itemBuilder: (context, index) => const AppShimmer(
+            child: ShimmerBox(height: 220, radius: 12),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class _SaveControl extends StatelessWidget {
   const _SaveControl({required this.productId});
 
@@ -925,7 +993,12 @@ class _SaveControl extends StatelessWidget {
           shape: const CircleBorder(),
           child: InkWell(
             customBorder: const CircleBorder(),
-            onTap: () => context.read<FavouritesCubit>().toggle(productId),
+            onTap: () async {
+              final err = await context.read<FavouritesCubit>().toggle(productId);
+              if (err != null && context.mounted) {
+                RakToast.error(context, err);
+              }
+            },
             child: SizedBox(
               width: context.s(28),
               height: context.s(28),

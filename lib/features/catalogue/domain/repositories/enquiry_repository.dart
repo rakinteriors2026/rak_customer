@@ -15,5 +15,6 @@ abstract class EnquiryRepository {
   Future<Result<ProductEnquiry>> updateStatus({
     required String enquiryId,
     required String status,
+    String? note,
   });
 }

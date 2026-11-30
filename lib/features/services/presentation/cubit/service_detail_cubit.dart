@@ -26,15 +26,26 @@ class ServiceDetailCubit extends Cubit<ServiceDetailState> {
       super(const ServiceDetailLoading());
 
   final GetService _getService;
+  bool _isLoading = false;
+  String? _attemptedId;
 
-  Future<void> load(String id) async {
-    emit(const ServiceDetailLoading());
-    final result = await _getService(id);
-    emit(
-      result.fold(
-        onSuccess: ServiceDetailLoaded.new,
-        onFailure: (failure) => ServiceDetailError(failure.message),
-      ),
-    );
+  Future<void> load(String id, {bool forceRefresh = false}) async {
+    if (_isLoading) return;
+    if (!forceRefresh && _attemptedId == id) return;
+    _isLoading = true;
+    _attemptedId = id;
+    try {
+      emit(const ServiceDetailLoading());
+      final result = await _getService(id);
+      if (isClosed) return;
+      emit(
+        result.fold(
+          onSuccess: ServiceDetailLoaded.new,
+          onFailure: (failure) => ServiceDetailError(failure.message),
+        ),
+      );
+    } finally {
+      _isLoading = false;
+    }
   }
 }

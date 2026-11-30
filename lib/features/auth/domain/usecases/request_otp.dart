@@ -14,13 +14,14 @@ class RequestOtp {
     String purpose = 'login',
   }) {
     final phone = rawPhone.replaceAll(RegExp(r'\s+'), '');
+    if (phone.isEmpty || phone == '+91') {
+      return Future.value(
+        const Err(ValidationFailure('Enter a phone number.')),
+      );
+    }
     if (!phonePattern.hasMatch(phone)) {
       return Future.value(
-        const Err(
-          ValidationFailure(
-            'Enter a phone number with country code, like +91 98765 43210.',
-          ),
-        ),
+        const Err(ValidationFailure('Enter a valid 10-digit phone number.')),
       );
     }
     return _repository.requestOtp(phone: phone, purpose: purpose);

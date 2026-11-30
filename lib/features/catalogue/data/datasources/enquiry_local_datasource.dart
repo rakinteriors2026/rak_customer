@@ -75,6 +75,33 @@ class EnquiryLocalDatasource {
     );
   }
 
+  /// Caches a remotely submitted enquiry locally so detail and list views can read it.
+  Future<void> save(ProductEnquiry enquiry) async {
+    String? safeAccountId;
+    final accountId = enquiry.accountId?.trim();
+    if (accountId != null && accountId.isNotEmpty) {
+      final account = await (_db.select(
+        _db.accounts,
+      )..where((t) => t.id.equals(accountId))).getSingleOrNull();
+      if (account != null) {
+        safeAccountId = accountId;
+      }
+    }
+
+    await _db
+        .into(_db.productEnquiries)
+        .insertOnConflictUpdate(
+          ProductEnquiriesCompanion.insert(
+            id: enquiry.id,
+            accountId: Value(safeAccountId),
+            productId: Value(enquiry.productId),
+            message: enquiry.message,
+            createdAt: enquiry.createdAt.toUtc(),
+          ),
+        );
+    await _writeStatus(enquiry.id, enquiry.status);
+  }
+
   Future<ProductEnquiry> getById(String enquiryId) async {
     final row = await (_db.select(
       _db.productEnquiries,

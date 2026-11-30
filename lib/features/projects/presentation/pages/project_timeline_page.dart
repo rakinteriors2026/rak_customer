@@ -10,7 +10,7 @@ import 'package:rak_customer/features/projects/domain/entities/interior_project.
 import 'package:rak_customer/features/projects/presentation/cubit/project_detail_cubit.dart';
 import 'package:rak_customer/shared/formatters/date_formatter.dart';
 import 'package:rak_customer/shared/widgets/app_error_state.dart';
-import 'package:rak_customer/shared/widgets/app_loading.dart';
+import 'package:rak_customer/shared/widgets/app_shimmer.dart';
 import 'package:rak_customer/shared/widgets/fig_text.dart';
 import 'package:rak_customer/shared/widgets/rak_page.dart';
 import 'package:rak_customer/shared/widgets/rak_progress_bar.dart';
@@ -34,11 +34,12 @@ class ProjectTimelinePage extends StatelessWidget {
       child: RakPage(
         title: 'Project timeline',
         subtitle: 'Milestones from plan to handover.',
+        titleStyle: AppText.screenTitle.copyWith(fontSize: 17),
         onBack: () => context.go('/projects'),
         child: BlocBuilder<ProjectDetailCubit, ProjectDetailState>(
           builder: (context, state) {
             return switch (state) {
-              ProjectDetailLoading() => const AppLoading(),
+              ProjectDetailLoading() => const ShimmerListSkeleton(),
               ProjectDetailError(:final message) => AppErrorState(
                 message: message,
                 onRetry: () => context.read<ProjectDetailCubit>().load(
@@ -73,11 +74,20 @@ class _TimelineBody extends StatelessWidget {
       padding: context.figPagePadding,
       children: [
         if (progress == null)
-          FigText(project.phaseLabel, style: AppText.screenTitle)
+          FigText(
+            project.phaseLabel,
+            style: AppText.screenTitle.copyWith(fontSize: 16),
+          )
         else ...[
-          FigText('$progress%', style: AppText.display),
+          FigText(
+            '$progress%',
+            style: AppText.display.copyWith(fontSize: 22),
+          ),
           SizedBox(height: context.s(4)),
-          FigText(project.phaseLabel, style: AppText.body),
+          FigText(
+            project.phaseLabel,
+            style: AppText.body.copyWith(fontSize: 13),
+          ),
           SizedBox(height: context.s(12)),
           RakProgressBar(value: progress / 100),
         ],
@@ -179,7 +189,7 @@ class _Stage extends StatelessWidget {
                       Expanded(
                         child: FigText(
                           milestone.title,
-                          style: AppText.label,
+                          style: AppText.label.copyWith(fontSize: 13),
                           color: reached ? AppColors.ink : AppColors.muted,
                         ),
                       ),
@@ -190,7 +200,14 @@ class _Stage extends StatelessWidget {
                           color: AppColors.ink,
                         )
                       else if (done)
-                        const FigText('Done', style: AppText.caption),
+                        FigText(
+                          'Done',
+                          style: AppText.caption.copyWith(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                          ),
+                          color: const Color(0xFF1B7A43),
+                        ),
                     ],
                   ),
                   if (when != null) ...[
@@ -202,7 +219,10 @@ class _Stage extends StatelessWidget {
                   ],
                   if (milestone.note != null) ...[
                     SizedBox(height: context.s(2)),
-                    FigText(milestone.note!, style: AppText.body),
+                    FigText(
+                      milestone.note!,
+                      style: AppText.body.copyWith(fontSize: 13),
+                    ),
                   ],
                 ],
               ),
@@ -261,9 +281,9 @@ class _QuietLink extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  FigText(title, style: AppText.label),
+                  FigText(title, style: AppText.label.copyWith(fontSize: 13)),
                   SizedBox(height: context.s(2)),
-                  FigText(detail, style: AppText.caption),
+                  FigText(detail, style: AppText.caption.copyWith(fontSize: 11)),
                 ],
               ),
             ),

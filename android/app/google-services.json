@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "974557375847",
+    "project_id": "customer-app-877e0",
+    "storage_bucket": "customer-app-877e0.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:974557375847:android:6e1acd30bb2adfcef813c2",
+        "android_client_info": {
+          "package_name": "com.rakinteriors.rak_customer"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCY72e8pzTY7xtk4dtoKc_drKqx4Yx1qRg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -13,6 +13,7 @@ import 'package:rak_customer/shared/formatters/date_formatter.dart';
 import 'package:rak_customer/shared/formatters/money_formatter.dart';
 import 'package:rak_customer/shared/widgets/app_empty_state.dart';
 import 'package:rak_customer/shared/widgets/app_error_state.dart';
+import 'package:rak_customer/shared/widgets/app_shimmer.dart';
 import 'package:rak_customer/shared/widgets/fig_text.dart';
 
 class ProjectFinanceSection extends StatelessWidget {
@@ -49,6 +50,14 @@ class _FinanceBody extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<FinanceCubit, FinanceState>(
       builder: (context, state) {
+        if (!showHeading && state is FinanceEmpty) {
+          return const AppEmptyState(
+            title: 'Balance not yet available',
+            message:
+                'Published payment figures from finance will appear here.',
+            icon: Icons.account_balance_wallet_outlined,
+          );
+        }
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -57,10 +66,7 @@ class _FinanceBody extends StatelessWidget {
               const SizedBox(height: AppSpacing.sm),
             ],
             switch (state) {
-              FinanceLoading() => const Padding(
-                padding: EdgeInsets.symmetric(vertical: AppSpacing.lg),
-                child: Center(child: CircularProgressIndicator()),
-              ),
+              FinanceLoading() => const ShimmerListSkeleton(itemCount: 4),
               FinanceEmpty() => const AppEmptyState(
                 title: 'Balance not yet available',
                 message:
@@ -103,7 +109,10 @@ class FinanceLedgerView extends StatelessWidget {
         SizedBox(height: context.s(4)),
         FigText(
           MoneyFormatter.format(finance.amountCurrentlyDue),
-          style: AppText.display,
+          style: AppText.screenTitle.copyWith(
+            fontSize: 20,
+            fontWeight: FontWeight.w600,
+          ),
         ),
         SizedBox(height: context.s(18)),
         _MoneyLine(
@@ -220,7 +229,10 @@ class _MoneyLine extends StatelessWidget {
             style: muted
                 ? AppText.label.copyWith(decoration: TextDecoration.lineThrough)
                 : emphasis
-                ? AppText.screenTitle
+                ? AppText.label.copyWith(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  )
                 : AppText.label,
             color: color,
           ),

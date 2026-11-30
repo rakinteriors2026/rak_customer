@@ -33,15 +33,32 @@ class OrdersListCubit extends Cubit<OrdersListState> {
 
   final ListShopOrders _listShopOrders;
   final String accountId;
+  bool _isLoading = false;
+  bool _hasLoaded = false;
 
-  Future<void> load() async {
-    emit(const OrdersListLoading());
-    final result = await _listShopOrders(accountId: accountId);
-    result.fold(
-      onSuccess: (orders) => emit(
-        orders.isEmpty ? const OrdersListEmpty() : OrdersListLoaded(orders),
-      ),
-      onFailure: (failure) => emit(OrdersListError(failure.message)),
-    );
+  Future<void> load({bool forceRefresh = false}) async {
+    if (_isLoading) return;
+    if (_hasLoaded &&
+        !forceRefresh &&
+        (state is OrdersListLoaded || state is OrdersListEmpty)) {
+      return;
+    }
+    _isLoading = true;
+    try {
+      emit(const OrdersListLoading());
+      final result = await _listShopOrders(accountId: accountId);
+      if (isClosed) return;
+      result.fold(
+        onSuccess: (orders) {
+          _hasLoaded = true;
+          emit(
+            orders.isEmpty ? const OrdersListEmpty() : OrdersListLoaded(orders),
+          );
+        },
+        onFailure: (failure) => emit(OrdersListError(failure.message)),
+      );
+    } finally {
+      _isLoading = false;
+    }
   }
 }

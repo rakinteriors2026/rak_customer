@@ -101,4 +101,20 @@ void main() {
     expect(emitted, isEmpty);
     await sub.cancel();
   });
+
+  test('sorts by price low-to-high, high-to-low, and name A-Z', () async {
+    await cubit.load();
+
+    cubit.applyFilters(sort: CatalogueSort.priceHighToLow);
+    var loaded = cubit.state as CatalogueLoaded;
+    expect(loaded.products.map((p) => p.id).toList(), ['2', '1']);
+
+    cubit.applyFilters(sort: CatalogueSort.priceLowToHigh);
+    loaded = cubit.state as CatalogueLoaded;
+    expect(loaded.products.map((p) => p.id).toList(), ['1', '2']);
+
+    cubit.applyFilters(sort: CatalogueSort.nameAZ);
+    loaded = cubit.state as CatalogueLoaded;
+    expect(loaded.products.map((p) => p.id).toList(), ['1', '2']);
+  });
 }

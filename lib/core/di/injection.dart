@@ -1,9 +1,19 @@
+import 'dart:io';
+
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get_it/get_it.dart';
+import 'package:permission_handler/permission_handler.dart';
+import 'package:uuid/uuid.dart';
+import 'package:rak_customer/core/config/api_config.dart';
 import 'package:rak_customer/core/config/feature_flags.dart';
 import 'package:rak_customer/core/data/datasources/asset_access_local_datasource.dart';
 import 'package:rak_customer/core/data/db/app_database.dart';
 import 'package:rak_customer/core/data/repositories/asset_access_repository_impl.dart';
+import 'package:rak_customer/core/di/remote_registrations.dart';
 import 'package:rak_customer/core/domain/clock.dart';
+import 'package:rak_customer/core/network/api_client.dart';
 import 'package:rak_customer/core/domain/session_teardown.dart';
 import 'package:rak_customer/core/domain/repositories/asset_access_repository.dart';
 import 'package:rak_customer/core/domain/repositories/auth_repository.dart';
@@ -126,14 +136,25 @@ import 'package:rak_customer/features/updates/domain/usecases/request_asset_acce
 
 final sl = GetIt.instance;
 
+bool get _isFlutterTest =>
+    !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+
 Future<void> configureDependencies({
   AppDatabase? database,
   SessionStorage? sessionStorage,
   Clock clock = const Clock(),
+  bool? useRemoteApi,
 }) async {
   if (sl.isRegistered<AppDatabase>()) {
     await sl.reset();
   }
+
+  final remoteEnabled =
+      useRemoteApi ??
+      (ApiConfig.useRemoteApi &&
+          database == null &&
+          sessionStorage == null &&
+          !_isFlutterTest);
 
   sl.registerSingleton<Clock>(clock);
   sl.registerSingleton<FeatureFlags>(const FeatureFlags());
@@ -149,12 +170,18 @@ Future<void> configureDependencies({
     () => sessionStorage ?? SecureSessionStorage(),
   );
 
+  if (remoteEnabled) {
+    registerRemoteRepositories(sl);
+  }
+
   sl.registerLazySingleton<AuthLocalDatasource>(
     () => AuthLocalDatasource(db: sl(), clock: sl()),
   );
-  sl.registerLazySingleton<AuthRepository>(
-    () => AuthRepositoryImpl(datasource: sl(), sessionStorage: sl()),
-  );
+  if (!remoteEnabled) {
+    sl.registerLazySingleton<AuthRepository>(
+      () => AuthRepositoryImpl(datasource: sl(), sessionStorage: sl()),
+    );
+  }
   sl.registerLazySingleton(() => RequestOtp(sl()));
   sl.registerLazySingleton(() => VerifyOtp(sl()));
   sl.registerLazySingleton(() => Logout(sl()));
@@ -163,83 +190,113 @@ Future<void> configureDependencies({
   sl.registerFactory(() => PhoneEntryCubit(requestOtp: sl()));
 
   sl.registerLazySingleton(() => ProjectLocalDatasource(sl()));
-  sl.registerLazySingleton<ProjectRepository>(
-    () => ProjectRepositoryImpl(sl()),
-  );
+  if (!remoteEnabled) {
+    sl.registerLazySingleton<ProjectRepository>(
+      () => ProjectRepositoryImpl(sl()),
+    );
+  }
   sl.registerLazySingleton(() => GetMyProjects(sl()));
   sl.registerLazySingleton<HomeProjectRepository>(
     () => HomeProjectRepositoryImpl(sl()),
   );
   sl.registerLazySingleton(() => GetProject(sl()));
   sl.registerLazySingleton(ApprovalBook.new);
-  sl.registerFactory(() => ProjectListCubit(getMyProjects: sl()));
+  sl.registerLazySingleton(
+    () => ProjectListCubit(getMyProjects: sl()),
+    dispose: (cubit) => cubit.close(),
+  );
   sl.registerFactory(() => ProjectDetailCubit(getProject: sl()));
 
   sl.registerLazySingleton(() => CatalogueLocalDatasource(sl()));
-  sl.registerLazySingleton<CatalogueRepository>(
-    () => CatalogueRepositoryImpl(sl()),
-  );
+  if (!remoteEnabled) {
+    sl.registerLazySingleton<CatalogueRepository>(
+      () => CatalogueRepositoryImpl(sl()),
+    );
+  }
   sl.registerLazySingleton(() => GetCategories(sl()));
   sl.registerLazySingleton(() => GetProducts(sl()));
   sl.registerLazySingleton(() => GetProduct(sl()));
-  sl.registerFactory(
+  sl.registerLazySingleton(
     () => CatalogueCubit(getCategories: sl(), getProducts: sl()),
+    dispose: (cubit) => cubit.close(),
   );
-  sl.registerFactory(() => ProductDetailCubit(getProduct: sl()));
+  sl.registerFactory(
+    () => ProductDetailCubit(
+      getProduct: sl(),
+      getCart: sl(),
+      cartRepository: sl(),
+    ),
+  );
   sl.registerLazySingleton(() {
-    final cubit = FavouritesCubit();
+    final cubit = FavouritesCubit(
+      wishlistRepository: remoteEnabled ? sl() : null,
+    );
     sl<SessionTeardown>().register(cubit);
     return cubit;
   });
-  sl.registerLazySingleton<ShopBranchRepository>(
-    () => ShopBranchRepositoryImpl(),
-    dispose: (repo) => (repo as ShopBranchRepositoryImpl).dispose(),
-  );
+  if (!remoteEnabled) {
+    sl.registerLazySingleton<ShopBranchRepository>(
+      () => ShopBranchRepositoryImpl(),
+      dispose: (repo) => (repo as ShopBranchRepositoryImpl).dispose(),
+    );
+  }
   sl.registerLazySingleton(() => ListShopBranches(sl()));
   sl.registerLazySingleton(() => GetSelectedShopBranch(sl()));
   sl.registerLazySingleton(() => SelectShopBranch(sl()));
   sl.registerLazySingleton(() => IsProductAvailableAtBranch(sl()));
   sl.registerLazySingleton(
-    () =>
-        ShopBranchCubit(getSelectedShopBranch: sl(), selectShopBranch: sl())
-          ..load(),
+    () => ShopBranchCubit(getSelectedShopBranch: sl(), selectShopBranch: sl()),
     dispose: (cubit) => cubit.close(),
   );
   sl.registerLazySingleton(() => EnquiryLocalDatasource(db: sl(), clock: sl()));
-  sl.registerLazySingleton<EnquiryRepository>(
-    () => EnquiryRepositoryImpl(sl()),
-  );
+  if (!remoteEnabled) {
+    sl.registerLazySingleton<EnquiryRepository>(
+      () => EnquiryRepositoryImpl(sl()),
+    );
+  }
   sl.registerLazySingleton(() => SubmitProductEnquiry(sl()));
   sl.registerLazySingleton(() => GetProductEnquiry(sl()));
   sl.registerLazySingleton(() => ListProductEnquiries(sl()));
   sl.registerLazySingleton(() => UpdateEnquiryStatus(sl()));
 
   sl.registerLazySingleton(() => const ShowcaseLocalDatasource());
-  sl.registerLazySingleton<ShowcaseRepository>(
-    () => ShowcaseRepositoryImpl(sl()),
-  );
+  if (!remoteEnabled) {
+    sl.registerLazySingleton<ShowcaseRepository>(
+      () => ShowcaseRepositoryImpl(sl()),
+    );
+  }
   sl.registerLazySingleton<HomeShowcaseRepository>(
     () => HomeShowcaseRepositoryImpl(sl()),
   );
   sl.registerLazySingleton(() => GetShowcaseProjects(sl()));
   sl.registerLazySingleton(() => GetShowcaseProject(sl()));
   sl.registerFactory(() => ShowcaseDetailCubit(getShowcaseProject: sl()));
-  sl.registerFactory(() => ShowcaseListCubit(getShowcaseProjects: sl()));
+  sl.registerLazySingleton(
+    () => ShowcaseListCubit(getShowcaseProjects: sl()),
+    dispose: (cubit) => cubit.close(),
+  );
 
   sl.registerLazySingleton(() => const ServiceLocalDatasource());
-  sl.registerLazySingleton<ServiceRepository>(
-    () => ServiceRepositoryImpl(sl()),
-  );
+  if (!remoteEnabled) {
+    sl.registerLazySingleton<ServiceRepository>(
+      () => ServiceRepositoryImpl(sl()),
+    );
+  }
   sl.registerLazySingleton<HomeServiceRepository>(
     () => HomeServiceRepositoryImpl(sl()),
   );
   sl.registerLazySingleton(() => GetServices(sl()));
   sl.registerLazySingleton(() => GetService(sl()));
-  sl.registerFactory(() => ServiceListCubit(getServices: sl()));
+  sl.registerLazySingleton(
+    () => ServiceListCubit(getServices: sl()),
+    dispose: (cubit) => cubit.close(),
+  );
   sl.registerFactory(() => ServiceDetailCubit(getService: sl()));
 
   sl.registerLazySingleton(() => CartLocalDatasource(sl()));
-  sl.registerLazySingleton<CartRepository>(() => CartRepositoryImpl(sl()));
+  if (!remoteEnabled) {
+    sl.registerLazySingleton<CartRepository>(() => CartRepositoryImpl(sl()));
+  }
   sl.registerLazySingleton<CartCountRepository>(
     () {
       final repository = CartCountRepositoryImpl(sl(), sl());
@@ -256,15 +313,18 @@ Future<void> configureDependencies({
       getCart: sl(),
       updateCartLineQuantity: sl(),
       shopBranchRepository: sl(),
+      getProduct: sl(),
     ),
   );
 
   sl.registerLazySingleton(
     () => CheckoutLocalDatasource(db: sl(), clock: sl()),
   );
-  sl.registerLazySingleton<CheckoutRepository>(
-    () => CheckoutRepositoryImpl(sl()),
-  );
+  if (!remoteEnabled) {
+    sl.registerLazySingleton<CheckoutRepository>(
+      () => CheckoutRepositoryImpl(sl()),
+    );
+  }
   sl.registerLazySingleton(() => GetDeliveryAddress(sl()));
   sl.registerLazySingleton(() => SaveDeliveryAddress(sl()));
   sl.registerLazySingleton(() => PlaceOrder(sl()));
@@ -275,16 +335,20 @@ Future<void> configureDependencies({
   sl.registerLazySingleton(
     () => UpdatesLocalDatasource(db: sl(), assetAccess: sl()),
   );
-  sl.registerLazySingleton<UpdatesRepository>(
-    () => UpdatesRepositoryImpl(sl()),
-  );
+  if (!remoteEnabled) {
+    sl.registerLazySingleton<UpdatesRepository>(
+      () => UpdatesRepositoryImpl(sl()),
+    );
+  }
   sl.registerLazySingleton(() => GetProjectUpdates(sl()));
   sl.registerLazySingleton(() => RequestAssetAccess(sl()));
 
   sl.registerLazySingleton(() => FinanceLocalDatasource(sl()));
-  sl.registerLazySingleton<FinanceRepository>(
-    () => FinanceRepositoryImpl(sl()),
-  );
+  if (!remoteEnabled) {
+    sl.registerLazySingleton<FinanceRepository>(
+      () => FinanceRepositoryImpl(sl()),
+    );
+  }
   sl.registerLazySingleton(() => GetProjectFinance(sl()));
 
   sl.registerLazySingleton(() {
@@ -292,65 +356,127 @@ Future<void> configureDependencies({
     sl<SessionTeardown>().register(datasource);
     return datasource;
   });
-  sl.registerLazySingleton<AssetAccessRepository>(
-    () => AssetAccessRepositoryImpl(sl()),
-  );
+  if (!remoteEnabled) {
+    sl.registerLazySingleton<AssetAccessRepository>(
+      () => AssetAccessRepositoryImpl(sl()),
+    );
+  }
 
   sl.registerLazySingleton(
     () => DocumentsLocalDatasource(db: sl(), assetAccess: sl()),
   );
-  sl.registerLazySingleton<DocumentRepository>(
-    () => DocumentRepositoryImpl(sl()),
-  );
+  if (!remoteEnabled) {
+    sl.registerLazySingleton<DocumentRepository>(
+      () => DocumentRepositoryImpl(sl()),
+    );
+  }
   sl.registerLazySingleton(() => GetProjectDocuments(sl()));
   sl.registerLazySingleton(() => RequestDocumentAccess(sl()));
 
   sl.registerLazySingleton(
     () => DesignsLocalDatasource(db: sl(), assetAccess: sl()),
   );
-  sl.registerLazySingleton<DesignRepository>(() => DesignRepositoryImpl(sl()));
+  if (!remoteEnabled) {
+    sl.registerLazySingleton<DesignRepository>(() => DesignRepositoryImpl(sl()));
+  }
   sl.registerLazySingleton(() => GetApprovedDesigns(sl()));
   sl.registerLazySingleton(() => RequestDesignAccess(sl()));
 
   sl.registerLazySingleton(() => SupportLocalDatasource(db: sl(), clock: sl()));
-  sl.registerLazySingleton<SupportRepository>(
-    () => SupportRepositoryImpl(sl()),
-  );
+  if (!remoteEnabled) {
+    sl.registerLazySingleton<SupportRepository>(
+      () => SupportRepositoryImpl(sl()),
+    );
+  }
   sl.registerLazySingleton(() => GetSupportQueries(sl()));
   sl.registerLazySingleton(() => GetSupportQuery(sl()));
   sl.registerLazySingleton(() => GetSupportContexts(sl()));
   sl.registerLazySingleton(() => CreateSupportQuery(sl()));
   sl.registerLazySingleton(() => UpdateSupportStatus(sl()));
 
+  final platformName = kIsWeb
+      ? 'web'
+      : (Platform.isIOS ? 'ios' : 'android');
+  var installationId = 'install_local_demo';
+  if (remoteEnabled) {
+    const storage = FlutterSecureStorage();
+    const key = 'rak_installation_id';
+    final existing = await storage.read(key: key);
+    if (existing != null && existing.isNotEmpty) {
+      installationId = existing;
+    } else {
+      installationId = const Uuid().v4();
+      await storage.write(key: key, value: installationId);
+    }
+  }
   sl.registerLazySingleton<DeviceIdentity>(
-    () => const DeviceIdentity(
-      platform: 'local',
-      installationId: 'install_local_demo',
+    () => DeviceIdentity(
+      platform: remoteEnabled ? platformName : 'local',
+      installationId: installationId,
       pushPermissionGranted: false,
     ),
   );
   sl.registerLazySingleton(() => NotificationsLocalDatasource(sl()));
-  sl.registerLazySingleton<NotificationRepository>(
-    () => NotificationRepositoryImpl(sl()),
-  );
+  if (!remoteEnabled) {
+    sl.registerLazySingleton<NotificationRepository>(
+      () => NotificationRepositoryImpl(sl()),
+    );
+  }
   sl.registerLazySingleton(() => GetNotifications(sl()));
   sl.registerLazySingleton(() => MarkNotificationRead(sl()));
   sl.registerLazySingleton(() => RecheckNotificationAccess(sl()));
-  sl.registerLazySingleton(() => RegisterDevice(sl(), sl()));
+  sl.registerLazySingleton(
+    () => RegisterDevice(
+      sl(),
+      sl(),
+      resolveIdentity: !remoteEnabled
+          ? null
+          : () async {
+              final base = sl<DeviceIdentity>();
+              var granted = base.pushPermissionGranted;
+              try {
+                final status = await Permission.notification.request();
+                granted = status.isGranted || status.isProvisional;
+              } catch (_) {}
+              String? pushToken = base.pushToken;
+              try {
+                final fcmToken = await FirebaseMessaging.instance.getToken();
+                if (fcmToken != null && fcmToken.isNotEmpty) {
+                  pushToken = fcmToken;
+                }
+              } catch (_) {}
+              return DeviceIdentity(
+                platform: base.platform,
+                installationId: base.installationId,
+                pushToken: pushToken,
+                pushPermissionGranted: granted,
+              );
+            },
+    ),
+  );
   sl.registerLazySingleton(() => UnregisterDevice(sl(), sl()));
 
   sl.registerLazySingleton(
-    () => SessionCubit(
-      getCurrentSession: sl(),
-      logout: sl(),
-      teardown: sl<SessionTeardown>(),
-      onSessionEstablished: (accountId) async {
-        await sl<RegisterDevice>()(accountId);
-      },
-      onSessionCleared: (accountId) async {
-        await sl<UnregisterDevice>()(accountId);
-      },
-    ),
+    () {
+      final cubit = SessionCubit(
+        getCurrentSession: sl(),
+        logout: sl(),
+        teardown: sl<SessionTeardown>(),
+        onSessionEstablished: (accountId) async {
+          await Future.wait([
+            sl<RegisterDevice>()(accountId),
+            sl<FavouritesCubit>().load(),
+          ]);
+        },
+        onSessionCleared: (accountId) async {
+          await sl<UnregisterDevice>()(accountId);
+        },
+      );
+      if (remoteEnabled) {
+        sl<ApiClient>().setOnUnauthorized(() => cubit.signOut());
+      }
+      return cubit;
+    },
     dispose: (cubit) => cubit.close(),
   );
 }

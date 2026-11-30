@@ -13,6 +13,7 @@ class RakPage extends StatelessWidget {
     this.onBack,
     this.bottomBar,
     this.contentGap,
+    this.titleStyle,
   }) : assert(header != null || (title != null && subtitle != null));
 
   final String? title;
@@ -22,6 +23,7 @@ class RakPage extends StatelessWidget {
   final VoidCallback? onBack;
   final Widget? bottomBar;
   final double? contentGap;
+  final TextStyle? titleStyle;
 
   @override
   Widget build(BuildContext context) {
@@ -48,6 +50,7 @@ class RakPage extends StatelessWidget {
                     subtitle: subtitle!,
                     onBack: onBack,
                     contentGap: compact ? 12 : contentGap,
+                    titleStyle: titleStyle,
                   );
               if (compact) {
                 return SingleChildScrollView(

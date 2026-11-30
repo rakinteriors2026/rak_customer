@@ -33,19 +33,27 @@ class EnquiryListCubit extends Cubit<EnquiryListState> {
 
   final ListProductEnquiries _listProductEnquiries;
   final String? accountId;
+  bool _isLoading = false;
 
-  Future<void> load() async {
-    emit(const EnquiryListLoading());
-    final result = await _listProductEnquiries(accountId: accountId);
-    result.fold(
-      onSuccess: (enquiries) {
-        if (enquiries.isEmpty) {
-          emit(const EnquiryListEmpty());
-        } else {
-          emit(EnquiryListLoaded(enquiries));
-        }
-      },
-      onFailure: (failure) => emit(EnquiryListError(failure.message)),
-    );
+  Future<void> load({bool forceRefresh = false}) async {
+    if (_isLoading && !forceRefresh) return;
+    _isLoading = true;
+    try {
+      emit(const EnquiryListLoading());
+      final result = await _listProductEnquiries(accountId: accountId);
+      if (isClosed) return;
+      result.fold(
+        onSuccess: (enquiries) {
+          if (enquiries.isEmpty) {
+            emit(const EnquiryListEmpty());
+          } else {
+            emit(EnquiryListLoaded(enquiries));
+          }
+        },
+        onFailure: (failure) => emit(EnquiryListError(failure.message)),
+      );
+    } finally {
+      _isLoading = false;
+    }
   }
 }

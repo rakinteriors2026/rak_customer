@@ -27,10 +27,13 @@ class SupportQuery {
     return 'Support';
   }
 
-  String get statusLabel => switch (status) {
+  String get statusLabel => switch (status.toLowerCase()) {
+    'open' => 'Open',
     'replied' => 'Consultant replied',
     'closed' => 'Closed',
-    _ => 'Sent',
+    _ => status.isEmpty
+        ? 'Sent'
+        : '${status[0].toUpperCase()}${status.substring(1)}',
   };
 
   String? get consultantReply {

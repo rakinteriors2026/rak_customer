@@ -121,7 +121,7 @@ class _SupportHubState extends State<_SupportHub> {
     return BlocListener<CreateQueryCubit, CreateQueryState>(
       listener: (context, state) {
         if (state is CreateQuerySuccess) {
-          context.go('/support/${state.query.id}');
+          context.push('/support/${state.query.id}');
         }
       },
       child: RakPage(
@@ -139,10 +139,10 @@ class _SupportHubState extends State<_SupportHub> {
             return ListView(
               padding: context.figPagePadding,
               children: [
-                const FigText('Priya', style: AppText.screenTitle),
+                const FigText('RAK Support', style: AppText.screenTitle),
                 SizedBox(height: context.s(2)),
                 const FigText(
-                  'Your consultant · Project support',
+                  'Your RAK consultant',
                   style: AppText.caption,
                 ),
                 SizedBox(height: context.s(20)),

@@ -16,6 +16,8 @@ import 'package:rak_customer/shared/widgets/app_loading.dart';
 import 'package:rak_customer/shared/widgets/fig_text.dart';
 import 'package:rak_customer/shared/widgets/rak_button.dart';
 import 'package:rak_customer/shared/widgets/rak_page.dart';
+import 'package:rak_customer/shared/widgets/rak_text_field.dart';
+import 'package:rak_customer/shared/widgets/rak_toast.dart';
 
 class CreateQueryPage extends StatelessWidget {
   const CreateQueryPage({
@@ -67,7 +69,10 @@ class _CreateQueryViewState extends State<_CreateQueryView> {
     return BlocConsumer<CreateQueryCubit, CreateQueryState>(
       listener: (context, state) {
         if (state is CreateQuerySuccess) {
-          context.go('/support/${state.query.id}');
+          RakToast.success(context, 'Support query sent.');
+          context.pushReplacement('/support/${state.query.id}');
+        } else if (state is CreateQueryReady && state.errorMessage != null) {
+          RakToast.error(context, state.errorMessage!);
         }
       },
       builder: (context, state) {
@@ -114,27 +119,22 @@ class _CreateQueryViewState extends State<_CreateQueryView> {
                     const Divider(height: 1, color: AppColors.line),
                   ],
                   SizedBox(height: context.s(22)),
-                  const FigText('Subject', style: AppText.caption),
-                  TextField(
+                  RakTextField.underline(
+                    label: 'Subject',
                     controller: _subject,
                     enabled: !submitting,
                     style: AppText.body.fig(context),
-                    cursorColor: AppColors.ink,
-                    decoration: _line(context, hint: 'Kitchen installation'),
+                    hintText: 'Kitchen installation',
                   ),
                   SizedBox(height: context.s(18)),
-                  const FigText('Question', style: AppText.caption),
-                  TextField(
+                  RakTextField.underline(
+                    label: 'Question',
                     controller: _message,
                     enabled: !submitting,
                     minLines: 3,
                     maxLines: 6,
                     style: AppText.body.fig(context),
-                    cursorColor: AppColors.ink,
-                    decoration: _line(
-                      context,
-                      hint: 'When will the countertop installation begin?',
-                    ),
+                    hintText: 'When will the countertop installation begin?',
                   ),
                   if (errorMessage != null) ...[
                     SizedBox(height: context.s(12)),
@@ -211,24 +211,4 @@ class _ContextRow extends StatelessWidget {
       ),
     );
   }
-}
-
-InputDecoration _line(BuildContext context, {required String hint}) {
-  const idle = UnderlineInputBorder(
-    borderSide: BorderSide(color: AppColors.line),
-  );
-  const focus = UnderlineInputBorder(
-    borderSide: BorderSide(color: AppColors.ink),
-  );
-  return InputDecoration(
-    filled: false,
-    isDense: true,
-    hintText: hint,
-    hintStyle: AppText.body.fig(context).copyWith(color: AppColors.muted),
-    contentPadding: EdgeInsets.symmetric(vertical: context.s(12)),
-    border: idle,
-    enabledBorder: idle,
-    focusedBorder: focus,
-    disabledBorder: idle,
-  );
 }

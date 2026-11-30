@@ -40,6 +40,29 @@ class SessionCubit extends Cubit<SessionState> {
   final SessionTeardown? _teardown;
   final Future<void> Function(String accountId)? onSessionEstablished;
   final Future<void> Function(String accountId)? onSessionCleared;
+  bool _isRefreshingProfile = false;
+  bool _profileRefreshed = false;
+
+  Future<void> refreshProfile({bool forceRefresh = false}) async {
+    if (state is! SessionAuthenticated) return;
+    if (_isRefreshingProfile || (_profileRefreshed && !forceRefresh)) return;
+    _isRefreshingProfile = true;
+    try {
+      final result = await _getCurrentSession();
+      if (isClosed) return;
+      result.fold(
+        onSuccess: (session) {
+          _profileRefreshed = true;
+          if (session != null) {
+            emit(SessionAuthenticated(session.account));
+          }
+        },
+        onFailure: (_) {},
+      );
+    } finally {
+      _isRefreshingProfile = false;
+    }
+  }
 
   Future<void> restore() async {
     final result = await _getCurrentSession();
@@ -50,7 +73,7 @@ class SessionCubit extends Cubit<SessionState> {
           return;
         }
         emit(SessionAuthenticated(session.account));
-        await _safeEstablish(session.account.id);
+        unawaited(_safeEstablish(session.account.id));
       },
       onFailure: (_) async => emit(const SessionUnauthenticated()),
     );

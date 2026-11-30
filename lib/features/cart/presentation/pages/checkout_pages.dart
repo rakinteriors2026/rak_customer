@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -7,13 +8,17 @@ import 'package:rak_customer/core/di/injection.dart';
 import 'package:rak_customer/core/domain/entities/money.dart';
 import 'package:rak_customer/core/domain/entities/shop_branch.dart';
 import 'package:rak_customer/core/domain/repositories/shop_branch_repository.dart';
+import 'package:rak_customer/core/domain/session_teardown.dart';
 import 'package:rak_customer/core/theme/app_colors.dart';
 import 'package:rak_customer/core/theme/app_layout.dart';
+import 'package:rak_customer/core/theme/app_radii.dart';
 import 'package:rak_customer/core/theme/app_scale.dart';
 import 'package:rak_customer/core/theme/app_text.dart';
+import 'package:rak_customer/core/theme/app_theme.dart';
 import 'package:rak_customer/features/cart/domain/entities/delivery_address.dart';
 import 'package:rak_customer/features/cart/domain/entities/shop_order.dart';
 import 'package:rak_customer/features/cart/domain/entities/shopping_cart.dart';
+import 'package:rak_customer/features/cart/domain/repositories/cart_repository.dart';
 import 'package:rak_customer/features/cart/domain/usecases/get_cart.dart';
 import 'package:rak_customer/features/cart/domain/usecases/get_delivery_address.dart';
 import 'package:rak_customer/features/cart/domain/usecases/get_shop_order.dart';
@@ -34,6 +39,8 @@ import 'package:rak_customer/shared/widgets/fig_text.dart';
 import 'package:rak_customer/shared/widgets/rak_button.dart';
 import 'package:rak_customer/shared/widgets/rak_page.dart';
 import 'package:rak_customer/shared/widgets/rak_purchase_bar.dart';
+import 'package:rak_customer/shared/widgets/rak_text_field.dart';
+import 'package:rak_customer/shared/widgets/rak_toast.dart';
 
 Money _payable(ShoppingCart cart) {
   return Money(
@@ -75,8 +82,16 @@ class CheckoutPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => _checkoutCubit(accountId),
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(create: (_) => _checkoutCubit(accountId)),
+        BlocProvider(
+          create: (_) => PlaceOrderCubit(
+            placeOrder: sl<PlaceOrder>(),
+            accountId: accountId,
+          ),
+        ),
+      ],
       child: const _CheckoutView(),
     );
   }
@@ -91,33 +106,53 @@ class _CheckoutView extends StatelessWidget {
       stream: sl<ShopBranchRepository>().watchSelected(),
       builder: (context, snapshot) {
         final branch = snapshot.data ?? ShopBranch.kochi;
-        return BlocBuilder<CheckoutCubit, CheckoutState>(
-          builder: (context, state) {
-            final ready = state is CheckoutReady ? state : null;
-            final blocked = ready?.cart.hasUnavailableLine ?? false;
-            final total = ready == null ? null : _payable(ready.cart);
-            final totalLabel = total == null
-                ? ''
-                : MoneyFormatter.format(total);
-            return RakPage(
-              title: 'Checkout',
-              subtitle: '${branch.name} · ${branch.area}',
-              onBack: () => context.pop(),
-              bottomBar: ready == null
-                  ? null
-                  : RakPurchaseBar(
-                      actionLabel: blocked
-                          ? 'Choose another branch'
-                          : ready.address == null
-                          ? 'Add delivery address'
-                          : 'Pay $totalLabel',
-                      onAction: blocked
-                          ? () => context.push('/shop/branch')
-                          : ready.address == null
-                          ? () => _editCheckoutAddress(context)
-                          : () => context.push('/checkout/pay'),
-                    ),
-              child: switch (state) {
+        return BlocConsumer<PlaceOrderCubit, PlaceOrderState>(
+          listener: (context, placeState) {
+            if (placeState is PlaceOrderSuccess) {
+              if (sl<CartRepository>() case final SessionScoped scoped) {
+                scoped.clearSession();
+              }
+              RakToast.success(context, 'Order placed successfully.');
+              context.go('/orders/${placeState.order.id}');
+            } else if (placeState is PlaceOrderFailure) {
+              RakToast.error(context, placeState.message);
+            }
+          },
+          builder: (context, placeState) {
+            final placingOrder = placeState is PlaceOrderInProgress;
+            return BlocBuilder<CheckoutCubit, CheckoutState>(
+              builder: (context, state) {
+                final ready = state is CheckoutReady ? state : null;
+                final blocked = ready?.cart.hasUnavailableLine ?? false;
+                final total = ready == null ? null : _payable(ready.cart);
+                final totalLabel = total == null
+                    ? ''
+                    : MoneyFormatter.format(total);
+                return RakPage(
+                  title: 'Checkout',
+                  subtitle: '${branch.name} · ${branch.area}',
+                  titleStyle: AppText.screenTitle.copyWith(fontSize: 18),
+                  onBack: () => context.pop(),
+                  bottomBar: ready == null
+                      ? null
+                      : RakPurchaseBar(
+                          loading: placingOrder,
+                          actionLabel: blocked
+                              ? 'Choose another branch'
+                              : ready.address == null
+                              ? 'Add delivery address'
+                              : placingOrder
+                              ? 'Placing order…'
+                              : 'Place order · $totalLabel',
+                          onAction: placingOrder
+                              ? null
+                              : blocked
+                              ? () => context.push('/shop/branch')
+                              : ready.address == null
+                              ? () => _editCheckoutAddress(context)
+                              : () => context.read<PlaceOrderCubit>().submit(),
+                        ),
+                  child: switch (state) {
                 CheckoutLoading() => const AppLoading(),
                 CheckoutEmpty() => AppEmptyState(
                   title: 'Your cart is empty',
@@ -134,55 +169,104 @@ class _CheckoutView extends StatelessWidget {
                   padding: context.figPagePadding,
                   children: [
                     if (cart.hasUnavailableLine)
-                      const Padding(
-                        padding: EdgeInsets.only(bottom: 8),
-                        child: FigText(
+                      Container(
+                        margin: EdgeInsets.only(bottom: context.s(14)),
+                        padding: EdgeInsets.all(context.s(12)),
+                        decoration: BoxDecoration(
+                          color: AppColors.surface,
+                          borderRadius: BorderRadius.circular(context.s(12)),
+                          border: Border.all(color: AppColors.line),
+                        ),
+                        child: const FigText(
                           'One piece is not available at this branch.',
                           style: AppText.caption,
                         ),
                       ),
-                    _CheckoutAddressRow(address: address),
-                    const Divider(height: 1, color: AppColors.line),
-                    for (var i = 0; i < cart.lines.length; i++) ...[
-                      if (i > 0)
-                        const Divider(height: 1, color: AppColors.line),
-                      _CheckoutLine(line: cart.lines[i]),
-                    ],
-                    const Divider(height: 1, color: AppColors.line),
-                    _AmountDetailRow(
-                      label: 'Subtotal',
-                      amount: MoneyFormatter.format(
-                        Money(
-                          minorUnits: cart.totalMinor,
-                          currency: cart.currency,
-                        ),
+                    Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: context.s(14),
+                        vertical: context.s(4),
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.surface,
+                        borderRadius: BorderRadius.circular(context.s(12)),
+                        border: Border.all(color: AppColors.line),
+                      ),
+                      child: _CheckoutAddressRow(address: address),
+                    ),
+                    SizedBox(height: context.s(14)),
+                    Container(
+                      padding: EdgeInsets.symmetric(horizontal: context.s(14)),
+                      decoration: BoxDecoration(
+                        color: AppColors.surface,
+                        borderRadius: BorderRadius.circular(context.s(12)),
+                        border: Border.all(color: AppColors.line),
+                      ),
+                      child: Column(
+                        children: [
+                          for (var i = 0; i < cart.lines.length; i++) ...[
+                            if (i > 0)
+                              const Divider(height: 1, color: AppColors.line),
+                            _CheckoutLine(line: cart.lines[i]),
+                          ],
+                        ],
+                      ),
+                    ),
+                    SizedBox(height: context.s(14)),
+                    Container(
+                      padding: EdgeInsets.all(context.s(14)),
+                      decoration: BoxDecoration(
+                        color: AppColors.surface,
+                        borderRadius: BorderRadius.circular(context.s(12)),
+                        border: Border.all(color: AppColors.line),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _AmountDetailRow(
+                            label: 'Subtotal',
+                            amount: MoneyFormatter.format(
+                              Money(
+                                minorUnits: cart.totalMinor,
+                                currency: cart.currency,
+                              ),
+                            ),
+                          ),
+                          SizedBox(height: context.s(10)),
+                          _AmountDetailRow(
+                            label: 'Delivery',
+                            amount: MoneyFormatter.format(_delivery(cart)),
+                          ),
+                          SizedBox(height: context.s(12)),
+                          const Divider(height: 1, color: AppColors.line),
+                          SizedBox(height: context.s(12)),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              const Expanded(
+                                child: FigText('Total', style: AppText.label),
+                              ),
+                              FigText(
+                                MoneyFormatter.format(_payable(cart)),
+                                style: AppText.screenTitle.copyWith(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
                     ),
                     SizedBox(height: context.s(10)),
-                    _AmountDetailRow(
-                      label: 'Delivery',
-                      amount: MoneyFormatter.format(_delivery(cart)),
-                    ),
-                    SizedBox(height: context.s(12)),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        const Expanded(
-                          child: FigText('Total', style: AppText.caption),
-                        ),
-                        FigText(
-                          MoneyFormatter.format(_payable(cart)),
-                          style: AppText.display,
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: context.s(8)),
                     const FigText(
-                      'Taxes included. Choose UPI or card on the next step.',
+                      'Taxes included. Pay on delivery or via studio confirmation.',
                       style: AppText.caption,
                     ),
                   ],
                 ),
+              },
+            );
               },
             );
           },
@@ -300,7 +384,10 @@ class _PaymentProviderViewState extends State<_PaymentProviderView> {
                     ),
                     FigText(
                       MoneyFormatter.format(_payable(cart)),
-                      style: AppText.display,
+                      style: AppText.screenTitle.copyWith(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ],
                 ),
@@ -494,19 +581,36 @@ class _PayChoice extends StatelessWidget {
 }
 
 class _AmountDetailRow extends StatelessWidget {
-  const _AmountDetailRow({required this.label, required this.amount});
+  const _AmountDetailRow({
+    required this.label,
+    required this.amount,
+    this.fontSize,
+  });
 
   final String label;
   final String amount;
+  final double? fontSize;
 
   @override
   Widget build(BuildContext context) {
     return Row(
       children: [
         Expanded(
-          child: FigText(label, style: AppText.body, color: AppColors.muted),
+          child: FigText(
+            label,
+            style: fontSize == null
+                ? AppText.body
+                : AppText.body.copyWith(fontSize: fontSize),
+            color: AppColors.muted,
+          ),
         ),
-        FigText(amount, style: AppText.label, textAlign: TextAlign.right),
+        FigText(
+          amount,
+          style: fontSize == null
+              ? AppText.label
+              : AppText.label.copyWith(fontSize: fontSize),
+          textAlign: TextAlign.right,
+        ),
       ],
     );
   }
@@ -543,6 +647,10 @@ class _AddressViewState extends State<_AddressView> {
   final _line = TextEditingController();
   final _postcode = TextEditingController();
   bool _seeded = false;
+  String? _fullNameError;
+  String? _mobileError;
+  String? _lineError;
+  String? _postcodeError;
 
   @override
   void dispose() {
@@ -562,14 +670,57 @@ class _AddressViewState extends State<_AddressView> {
     _postcode.text = state.address!.postcode;
   }
 
+  void _submit(BuildContext context) {
+    final name = _fullName.text.trim();
+    final mobile = _mobile.text.trim();
+    final line = _line.text.trim();
+    final pin = _postcode.text.trim();
+
+    final nameErr = name.isEmpty ? 'Enter your full name.' : null;
+    final mobileErr = !RegExp(r'^\d{10}$').hasMatch(mobile)
+        ? 'Enter a valid 10-digit mobile number.'
+        : null;
+    final lineErr = line.isEmpty
+        ? 'Enter your house, street, and locality.'
+        : null;
+    final pinErr = !RegExp(r'^\d{6}$').hasMatch(pin)
+        ? 'Enter a valid 6-digit PIN code.'
+        : null;
+
+    setState(() {
+      _fullNameError = nameErr;
+      _mobileError = mobileErr;
+      _lineError = lineErr;
+      _postcodeError = pinErr;
+    });
+
+    if (nameErr != null ||
+        mobileErr != null ||
+        lineErr != null ||
+        pinErr != null) {
+      return;
+    }
+
+    context.read<AddressFormCubit>().save(
+      fullName: name,
+      mobile: mobile,
+      line: line,
+      postcode: pin,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<AddressFormCubit, AddressFormState>(
       listener: (context, state) {
         if (state is AddressFormReady) {
           _seed(state);
+          if (state.errorMessage != null) {
+            RakToast.error(context, state.errorMessage!);
+          }
         }
         if (state is AddressFormSaved) {
+          RakToast.success(context, 'Delivery address saved.');
           context.pop();
         }
       },
@@ -577,6 +728,7 @@ class _AddressViewState extends State<_AddressView> {
         return RakPage(
           title: 'Delivery address',
           subtitle: 'Where should we send your order?',
+          titleStyle: AppText.screenTitle.copyWith(fontSize: 18),
           onBack: () => context.pop(),
           child: switch (state) {
             AddressFormLoading() => const AppLoading(),
@@ -594,6 +746,12 @@ class _AddressViewState extends State<_AddressView> {
                     controller: _fullName,
                     enabled: !submitting,
                     hint: 'Full name',
+                    errorText: _fullNameError,
+                    onChanged: (_) {
+                      if (_fullNameError != null) {
+                        setState(() => _fullNameError = null);
+                      }
+                    },
                   ),
                   _AddressField(
                     label: 'Mobile number',
@@ -601,20 +759,43 @@ class _AddressViewState extends State<_AddressView> {
                     enabled: !submitting,
                     hint: '10-digit mobile',
                     keyboardType: TextInputType.phone,
+                    maxLength: 10,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    errorText: _mobileError,
+                    onChanged: (_) {
+                      if (_mobileError != null) {
+                        setState(() => _mobileError = null);
+                      }
+                    },
                   ),
                   _AddressField(
                     label: 'Address',
                     controller: _line,
                     enabled: !submitting,
                     hint: 'House, street, locality',
+                    maxLines: 2,
+                    errorText: _lineError,
+                    onChanged: (_) {
+                      if (_lineError != null) {
+                        setState(() => _lineError = null);
+                      }
+                    },
                   ),
                   _AddressField(
-                    label: 'PIN',
+                    label: 'PIN code',
                     controller: _postcode,
                     enabled: !submitting,
                     hint: '6-digit PIN',
                     keyboardType: TextInputType.number,
+                    maxLength: 6,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                     helper: 'Kochi, Trivandrum, Calicut, or Bengaluru',
+                    errorText: _postcodeError,
+                    onChanged: (_) {
+                      if (_postcodeError != null) {
+                        setState(() => _postcodeError = null);
+                      }
+                    },
                   ),
                   if (errorMessage != null) ...[
                     SizedBox(height: context.s(8)),
@@ -626,18 +807,11 @@ class _AddressViewState extends State<_AddressView> {
                           .copyWith(color: AppColors.error),
                     ),
                   ],
-                  SizedBox(height: context.s(20)),
+                  SizedBox(height: context.s(12)),
                   RakButton(
                     label: submitting ? 'Saving…' : 'Save & return to checkout',
                     loading: submitting,
-                    onPressed: submitting
-                        ? null
-                        : () => context.read<AddressFormCubit>().save(
-                            fullName: _fullName.text,
-                            mobile: _mobile.text,
-                            line: _line.text,
-                            postcode: _postcode.text,
-                          ),
+                    onPressed: submitting ? null : () => _submit(context),
                   ),
                 ],
               ),
@@ -656,6 +830,11 @@ class _AddressField extends StatelessWidget {
     required this.enabled,
     this.keyboardType,
     this.helper,
+    this.errorText,
+    this.maxLength,
+    this.maxLines = 1,
+    this.inputFormatters,
+    this.onChanged,
   });
 
   final String label;
@@ -664,42 +843,33 @@ class _AddressField extends StatelessWidget {
   final bool enabled;
   final TextInputType? keyboardType;
   final String? helper;
+  final String? errorText;
+  final int? maxLength;
+  final int maxLines;
+  final List<TextInputFormatter>? inputFormatters;
+  final ValueChanged<String>? onChanged;
 
   @override
   Widget build(BuildContext context) {
-    final line = UnderlineInputBorder(
-      borderSide: BorderSide(color: AppColors.line, width: context.s(1)),
-    );
     return Padding(
       padding: EdgeInsets.only(bottom: context.s(14)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          FigText(label, style: AppText.caption),
-          TextField(
+          FigText(label, style: AppText.label),
+          SizedBox(height: context.s(6)),
+          RakTextField(
             controller: controller,
+            hintText: hint,
             enabled: enabled,
             keyboardType: keyboardType,
-            style: AppText.label.fig(context),
-            decoration: InputDecoration(
-              isDense: true,
-              filled: false,
-              hintText: hint,
-              contentPadding: EdgeInsets.symmetric(vertical: context.s(8)),
-              border: line,
-              enabledBorder: line,
-              focusedBorder: line.copyWith(
-                borderSide: BorderSide(
-                  color: AppColors.ink,
-                  width: context.s(1.2),
-                ),
-              ),
-            ),
+            helperText: helper,
+            errorText: errorText,
+            maxLength: maxLength,
+            maxLines: maxLines,
+            inputFormatters: inputFormatters,
+            onChanged: onChanged,
           ),
-          if (helper != null) ...[
-            SizedBox(height: context.s(4)),
-            FigText(helper!, style: AppText.caption),
-          ],
         ],
       ),
     );
@@ -744,8 +914,10 @@ class _PaymentPendingViewState extends State<_PaymentPendingView> {
     return BlocConsumer<PlaceOrderCubit, PlaceOrderState>(
       listener: (context, state) {
         if (state is PlaceOrderSuccess) {
+          RakToast.success(context, 'Order placed successfully.');
           context.go('/checkout/confirmed', extra: state.order);
         } else if (state is PlaceOrderFailure) {
+          RakToast.error(context, state.message);
           final checkout = context.read<CheckoutCubit>().state;
           final amount = checkout is CheckoutReady
               ? MoneyFormatter.format(_payable(checkout.cart))
@@ -1047,6 +1219,7 @@ class _OrdersListView extends StatelessWidget {
         return RakPage(
           title: 'My orders',
           subtitle: 'Purchases, deliveries and returns.',
+          titleStyle: AppText.screenTitle.copyWith(fontSize: 18),
           onBack: context.canPop() ? () => context.pop() : null,
           child: switch (state) {
             OrdersListLoading() => const AppLoading(),
@@ -1062,55 +1235,156 @@ class _OrdersListView extends StatelessWidget {
               message: message,
               onRetry: () => context.read<OrdersListCubit>().load(),
             ),
-            OrdersListLoaded(:final orders) => ListView(
+            OrdersListLoaded(:final orders) => ListView.separated(
               padding: context.figPagePadding,
-              children: [
-                for (var i = 0; i < orders.length; i++) ...[
-                  if (i > 0) const Divider(height: 1, color: AppColors.line),
-                  InkWell(
-                    onTap: () => context.push('/orders/${orders[i].id}'),
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(vertical: context.s(14)),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                FigText(
-                                  orders[i].statusLabel,
-                                  style: AppText.label,
-                                ),
-                                SizedBox(height: context.s(2)),
-                                FigText(orders[i].id, style: AppText.caption),
-                              ],
-                            ),
-                          ),
-                          FigText(
-                            MoneyFormatter.format(
-                              Money(
-                                minorUnits: orders[i].totalMinor,
-                                currency: orders[i].currency,
-                              ),
-                            ),
-                            style: AppText.label,
-                          ),
-                          SizedBox(width: context.s(8)),
-                          Icon(
-                            CupertinoIcons.chevron_right,
-                            size: context.s(14),
-                            color: AppColors.muted,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ],
+              itemCount: orders.length,
+              separatorBuilder: (_, _) => SizedBox(height: context.s(12)),
+              itemBuilder: (context, index) => _OrderListCard(
+                order: orders[index],
+                onTap: () => context.push('/orders/${orders[index].id}'),
+              ),
             ),
           },
         );
       },
+    );
+  }
+}
+
+class _OrderListCard extends StatelessWidget {
+  const _OrderListCard({required this.order, required this.onTap});
+
+  final ShopOrder order;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = context.s(AppRadii.card);
+    final firstLine = order.lines.isNotEmpty ? order.lines.first : null;
+    final totalQty = order.lines.fold<int>(0, (sum, l) => sum + l.quantity);
+    final extraCount = order.lines.length > 1 ? order.lines.length - 1 : 0;
+    final dateLabel = DateFormat('dd MMM yyyy').format(order.createdAt.toLocal());
+    final isCancelled = order.status == 'cancelled' ||
+        order.status == 'cancellation_requested';
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(radius),
+        boxShadow: AppDecorations.card,
+      ),
+      child: Material(
+        color: AppColors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(radius),
+          side: const BorderSide(color: AppColors.line),
+        ),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(radius),
+          child: Padding(
+            padding: EdgeInsets.all(context.s(14)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: FigText(
+                        '${order.id} · $dateLabel',
+                        style: AppText.caption.copyWith(fontSize: 11.5),
+                        color: AppColors.muted,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    SizedBox(width: context.s(8)),
+                    Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: context.s(8),
+                        vertical: context.s(3),
+                      ),
+                      decoration: BoxDecoration(
+                        color: isCancelled
+                            ? AppColors.error.withValues(alpha: 0.10)
+                            : AppColors.soft,
+                        borderRadius: BorderRadius.circular(context.s(6)),
+                      ),
+                      child: FigText(
+                        order.statusLabel,
+                        style: AppText.caption2.copyWith(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        color: isCancelled ? AppColors.error : AppColors.accent,
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(height: context.s(10)),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          FigText(
+                            firstLine?.name ?? 'RAK Interiors Order',
+                            style: AppText.label.copyWith(fontSize: 13.5),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          SizedBox(height: context.s(2)),
+                          FigText(
+                            extraCount > 0
+                                ? '+$extraCount more item${extraCount == 1 ? '' : 's'} · $totalQty qty'
+                                : 'Qty $totalQty · ${order.address.postcode}',
+                            style: AppText.caption.copyWith(fontSize: 11.5),
+                            color: AppColors.muted,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
+                    ),
+                    SizedBox(width: context.s(8)),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        FigText(
+                          MoneyFormatter.format(
+                            Money(
+                              minorUnits: order.totalMinor,
+                              currency: order.currency,
+                            ),
+                          ),
+                          style: AppText.label.copyWith(fontSize: 13.5),
+                        ),
+                        SizedBox(height: context.s(3)),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            FigText(
+                              'Track',
+                              style: AppText.caption2.copyWith(fontSize: 11),
+                              color: AppColors.accent,
+                            ),
+                            SizedBox(width: context.s(2)),
+                            Icon(
+                              CupertinoIcons.chevron_right,
+                              size: context.s(11),
+                              color: AppColors.accent,
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -1188,6 +1462,7 @@ class _OrderTrackingView extends StatelessWidget {
               : itemName == null
               ? loaded.id
               : '${loaded.id} · $itemName',
+          titleStyle: AppText.screenTitle.copyWith(fontSize: 17),
           onBack: () =>
               context.canPop() ? context.pop() : context.go('/account'),
           child: switch (state) {
@@ -1206,14 +1481,17 @@ class _OrderTrackingView extends StatelessWidget {
                       currency: order.currency,
                     ),
                   ),
-                  style: AppText.display,
+                  style: AppText.heading.copyWith(fontSize: 21),
                 ),
                 SizedBox(height: context.s(4)),
-                FigText(order.statusLabel, style: AppText.label),
+                FigText(
+                  order.statusLabel,
+                  style: AppText.label.copyWith(fontSize: 13),
+                ),
                 SizedBox(height: context.s(2)),
                 FigText(
                   '${order.address.line} · ${order.address.postcode}',
-                  style: AppText.caption,
+                  style: AppText.caption.copyWith(fontSize: 11.5),
                 ),
                 SizedBox(height: context.s(20)),
                 _OrderTimeline(
@@ -1246,6 +1524,7 @@ class _OrderTrackingView extends StatelessWidget {
                           currency: line.currency,
                         ),
                       ),
+                      fontSize: 13,
                     ),
                   ),
                 if (order.nextFulfilmentStatus != null)
@@ -1361,10 +1640,15 @@ class _TimelineRow extends StatelessWidget {
                 children: [
                   FigText(
                     stop.title,
-                    style: stop.current ? AppText.label : AppText.caption,
+                    style: stop.current
+                        ? AppText.label.copyWith(fontSize: 13)
+                        : AppText.caption.copyWith(fontSize: 12),
                   ),
                   SizedBox(height: context.s(2)),
-                  FigText(stop.detail, style: AppText.caption),
+                  FigText(
+                    stop.detail,
+                    style: AppText.caption.copyWith(fontSize: 11.5),
+                  ),
                 ],
               ),
             ),

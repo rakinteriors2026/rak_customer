@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:rak_customer/app/router.dart';
 import 'package:rak_customer/core/config/local_demo_config.dart';
 import 'package:rak_customer/core/di/injection.dart';
@@ -9,22 +10,41 @@ import 'package:rak_customer/features/auth/presentation/cubit/session_cubit.dart
 import 'package:rak_customer/features/catalogue/presentation/cubit/favourites_cubit.dart';
 import 'package:rak_customer/features/catalogue/presentation/cubit/shop_branch_cubit.dart';
 
-class RakCustomerApp extends StatelessWidget {
+class RakCustomerApp extends StatefulWidget {
   const RakCustomerApp({super.key, required this.sessionCubit});
 
   final SessionCubit sessionCubit;
 
   @override
+  State<RakCustomerApp> createState() => _RakCustomerAppState();
+}
+
+class _RakCustomerAppState extends State<RakCustomerApp> {
+  late final GoRouter _router;
+
+  @override
+  void initState() {
+    super.initState();
+    _router = createRouter(widget.sessionCubit);
+  }
+
+  @override
+  void dispose() {
+    _router.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final router = createRouter(sessionCubit);
     return MultiBlocProvider(
       providers: [
-        BlocProvider.value(value: sessionCubit),
+        BlocProvider.value(value: widget.sessionCubit),
         BlocProvider.value(value: sl<FavouritesCubit>()),
         BlocProvider.value(value: sl<ShopBranchCubit>()),
       ],
       child: MaterialApp.router(
         title: 'RAK Interiors',
+        debugShowCheckedModeBanner: false,
         theme: AppTheme.light(),
         builder: (context, child) {
           Widget content = child ?? const SizedBox.shrink();
@@ -38,12 +58,16 @@ class RakCustomerApp extends StatelessWidget {
               child: content,
             );
           }
-          return AnnotatedRegion<SystemUiOverlayStyle>(
-            value: AppTheme.statusBar,
-            child: content,
+          return GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+            child: AnnotatedRegion<SystemUiOverlayStyle>(
+              value: AppTheme.statusBar,
+              child: content,
+            ),
           );
         },
-        routerConfig: router,
+        routerConfig: _router,
       ),
     );
   }

@@ -10,15 +10,18 @@ import 'package:rak_customer/core/domain/entities/account.dart';
 import 'package:rak_customer/core/domain/entities/otp_challenge.dart';
 import 'package:rak_customer/core/domain/repositories/shop_branch_repository.dart';
 import 'package:rak_customer/features/auth/presentation/cubit/session_cubit.dart';
+import 'package:rak_customer/features/auth/presentation/pages/account_details_page.dart';
 import 'package:rak_customer/features/auth/presentation/pages/account_extra_pages.dart';
 import 'package:rak_customer/features/auth/presentation/pages/account_page.dart';
 import 'package:rak_customer/features/auth/presentation/pages/otp_entry_page.dart';
 import 'package:rak_customer/features/auth/presentation/pages/phone_entry_page.dart';
+import 'package:rak_customer/features/auth/presentation/pages/splash_page.dart';
 import 'package:rak_customer/features/cart/domain/entities/shop_order.dart';
 import 'package:rak_customer/features/cart/domain/usecases/add_cart_item.dart';
 import 'package:rak_customer/features/cart/presentation/pages/cart_page.dart';
 import 'package:rak_customer/features/cart/presentation/pages/checkout_pages.dart';
 import 'package:rak_customer/features/catalogue/domain/entities/product_enquiry.dart';
+import 'package:rak_customer/features/catalogue/domain/usecases/submit_product_enquiry.dart';
 import 'package:rak_customer/features/catalogue/presentation/pages/catalogue_page.dart';
 import 'package:rak_customer/features/catalogue/presentation/pages/enquiry_pages.dart';
 import 'package:rak_customer/features/catalogue/presentation/pages/shop_home_page.dart';
@@ -76,10 +79,15 @@ String _displayName(SessionCubit sessionCubit) {
   return 'there';
 }
 
-Widget _productDetailPage(GoRouterState state, SessionCubit sessionCubit) {
-  final id = state.pathParameters['id']!;
+Widget _productDetailPage(
+  GoRouterState state,
+  SessionCubit sessionCubit, {
+  String productIdParam = 'id',
+}) {
+  final id = state.pathParameters[productIdParam]!;
   return ProductDetailPage(
     productId: id,
+    accountId: _accountId(sessionCubit),
     onAddToCart: (product) async {
       final available = await sl<ShopBranchRepository>().isProductAvailable(
         productId: product.id,
@@ -97,7 +105,15 @@ Widget _productDetailPage(GoRouterState state, SessionCubit sessionCubit) {
       );
     },
     onRequestQuote: (product) async {
-      return 'A consultant will follow up about ${product.name}.';
+      final result = await sl<SubmitProductEnquiry>()(
+        message: 'Quote request for ${product.name}',
+        productId: product.id,
+        accountId: _accountId(sessionCubit),
+      );
+      return result.fold(
+        onSuccess: (_) => 'A consultant will follow up about ${product.name}.',
+        onFailure: (failure) => failure.message,
+      );
     },
   );
 }
@@ -110,6 +126,9 @@ Account? _interiorAccount(SessionCubit sessionCubit) {
   return null;
 }
 
+final GlobalKey<NavigatorState> showcaseBranchNavigatorKey =
+    GlobalKey<NavigatorState>(debugLabel: 'showcaseBranch');
+
 GoRouter createRouter(SessionCubit sessionCubit) {
   final interiorAccounts = Stream<Account?>.multi((listener) {
     listener.add(_interiorAccount(sessionCubit));
@@ -119,28 +138,24 @@ GoRouter createRouter(SessionCubit sessionCubit) {
     listener.onCancel = subscription.cancel;
   });
   return GoRouter(
-    initialLocation: '/shop',
+    initialLocation: '/splash',
     refreshListenable: GoRouterRefreshStream(sessionCubit.stream),
     redirect: (context, state) {
       final session = sessionCubit.state;
       if (session is SessionUnknown) return null;
       final location = state.matchedLocation;
+      if (location == '/splash') return null;
       final loggingIn = location.startsWith('/login');
-      final needsAuth =
-          location.startsWith('/projects') ||
-          location.startsWith('/notifications') ||
-          location.startsWith('/checkout') ||
-          location.startsWith('/orders') ||
-          location == '/address' ||
-          location == '/access-denied' ||
-          location.startsWith('/account/delete') ||
-          location.startsWith('/support/');
+      final isPublicLegal =
+          location == '/terms' ||
+          location == '/terms/published' ||
+          location == '/privacy';
       final signedIn = session is SessionAuthenticated;
-      if (!signedIn && needsAuth) {
-        return AuthReturn.loginLocation(from: state.uri.toString());
+      if (!signedIn && !loggingIn && !isPublicLegal) {
+        return '/login';
       }
       if (signedIn && loggingIn) {
-        return AuthReturn.readFrom(state.uri) ?? '/shop';
+        return AuthReturn.readFrom(state.uri) ?? '/home';
       }
       return null;
     },
@@ -159,10 +174,29 @@ GoRouter createRouter(SessionCubit sessionCubit) {
             ],
           ),
           StatefulShellBranch(
+            navigatorKey: showcaseBranchNavigatorKey,
             routes: [
               GoRoute(
                 path: '/showcase',
                 builder: (context, state) => const ShowcaseListPage(),
+                routes: [
+                  GoRoute(
+                    path: ':id',
+                    builder: (context, state) => ShowcaseDetailPage(
+                      projectId: state.pathParameters['id']!,
+                    ),
+                    routes: [
+                      GoRoute(
+                        path: 'products/:productId',
+                        builder: (context, state) => _productDetailPage(
+                          state,
+                          sessionCubit,
+                          productIdParam: 'productId',
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ],
           ),
@@ -330,6 +364,10 @@ GoRouter createRouter(SessionCubit sessionCubit) {
                 builder: (context, state) => const AccountPage(),
                 routes: [
                   GoRoute(
+                    path: 'details',
+                    builder: (context, state) => const AccountDetailsPage(),
+                  ),
+                  GoRoute(
                     path: 'terms',
                     builder: (context, state) => const TermsConditionsPage(),
                     routes: [
@@ -425,6 +463,20 @@ GoRouter createRouter(SessionCubit sessionCubit) {
             message: extra is String ? extra : null,
           );
         },
+      ),
+      GoRoute(
+        path: '/terms',
+        builder: (context, state) => const TermsConditionsPage(),
+        routes: [
+          GoRoute(
+            path: 'published',
+            builder: (context, state) => const PublishedTermsPage(),
+          ),
+        ],
+      ),
+      GoRoute(
+        path: '/privacy',
+        builder: (context, state) => const PrivacyPolicyPage(),
       ),
       GoRoute(
         path: '/address',
@@ -727,11 +779,6 @@ GoRouter createRouter(SessionCubit sessionCubit) {
         builder: (context, state) => const AccessDeniedPage(),
       ),
       GoRoute(
-        path: '/showcase/:id',
-        builder: (context, state) =>
-            ShowcaseDetailPage(projectId: state.pathParameters['id']!),
-      ),
-      GoRoute(
         path: '/services',
         builder: (context, state) => const ServicesPage(),
       ),
@@ -753,6 +800,10 @@ GoRouter createRouter(SessionCubit sessionCubit) {
             builder: (context, state) => const MaterialDetailsPage(),
           ),
         ],
+      ),
+      GoRoute(
+        path: '/splash',
+        builder: (context, state) => const SplashPage(),
       ),
       GoRoute(
         path: '/login',

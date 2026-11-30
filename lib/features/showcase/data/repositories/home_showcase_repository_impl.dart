@@ -1,18 +1,23 @@
 import 'package:rak_customer/core/domain/entities/home_showcase_item.dart';
 import 'package:rak_customer/core/domain/repositories/home_showcase_repository.dart';
-import 'package:rak_customer/features/showcase/data/datasources/showcase_local_datasource.dart';
+import 'package:rak_customer/features/showcase/domain/repositories/showcase_repository.dart';
 
 /// Bridges the showcase feature to the storefront home through the shared
 /// [HomeShowcaseRepository] contract in core/domain.
 class HomeShowcaseRepositoryImpl implements HomeShowcaseRepository {
-  HomeShowcaseRepositoryImpl(this._datasource);
+  HomeShowcaseRepositoryImpl(this._repository);
 
-  final ShowcaseLocalDatasource _datasource;
+  final ShowcaseRepository _repository;
+  List<HomeShowcaseItem>? _cache;
 
   @override
   Future<List<HomeShowcaseItem>> featured() async {
-    return [
-      for (final project in _datasource.projects())
+    if (_cache != null) return _cache!;
+    final result = await _repository.getProjects();
+    final projects = result.valueOrNull;
+    if (projects == null) return const [];
+    _cache = [
+      for (final project in projects)
         HomeShowcaseItem(
           id: project.id,
           title: project.title,
@@ -21,5 +26,6 @@ class HomeShowcaseRepositoryImpl implements HomeShowcaseRepository {
           coverAsset: project.coverAsset,
         ),
     ];
+    return _cache!;
   }
 }

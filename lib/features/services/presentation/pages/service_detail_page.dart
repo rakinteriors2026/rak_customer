@@ -79,7 +79,7 @@ class _ServiceBody extends StatelessWidget {
       children: [
         RakPhoto(asset: service.heroAsset, height: 220),
         SizedBox(height: context.s(16)),
-        FigText(service.summary, style: AppText.heading),
+        FigText(service.summary, style: AppText.title),
         SizedBox(height: context.s(16)),
         Row(
           children: [
@@ -89,18 +89,18 @@ class _ServiceBody extends StatelessWidget {
           ],
         ),
         SizedBox(height: context.s(22)),
-        const FigText('About this service', style: AppText.screenTitle),
+        FigText('About this service', style: AppText.label.copyWith(fontSize: 15)),
         SizedBox(height: context.s(6)),
         FigText(service.description, style: AppText.body),
         SizedBox(height: context.s(24)),
-        const FigText("What's included", style: AppText.screenTitle),
+        FigText("What's included", style: AppText.label.copyWith(fontSize: 15)),
         SizedBox(height: context.s(10)),
         for (final highlight in service.highlights) ...[
           _Highlight(text: highlight),
           SizedBox(height: context.s(10)),
         ],
         SizedBox(height: context.s(12)),
-        const FigText('How it works', style: AppText.screenTitle),
+        FigText('How it works', style: AppText.label.copyWith(fontSize: 15)),
         SizedBox(height: context.s(4)),
         const FigText(
           'A simple, guided flow from start to finish.',
@@ -140,7 +140,7 @@ class _Stat extends StatelessWidget {
           children: [
             FigText(label, style: AppText.caption),
             SizedBox(height: context.s(4)),
-            FigText(value, style: AppText.title),
+            FigText(value, style: AppText.label),
           ],
         ),
       ),
@@ -266,7 +266,7 @@ class _EnquireBar extends StatelessWidget {
                     '${service.name} service.',
               },
             );
-            context.go(uri.toString());
+            context.push(uri.toString());
           },
         ),
       ),

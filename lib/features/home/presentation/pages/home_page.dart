@@ -79,6 +79,9 @@ class HomePage extends StatelessWidget {
     return BlocProvider(
       create: (_) => sl<ProjectListCubit>()..load(accountId!),
       child: RakPage(
+        title: 'Project home',
+        subtitle: 'Progress, reviews and site photos',
+        titleStyle: AppText.screenTitle.copyWith(fontSize: 17),
         onBack: () {
           if (context.canPop()) {
             context.pop();
