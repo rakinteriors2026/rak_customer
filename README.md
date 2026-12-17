@@ -2,7 +2,7 @@
 
 Flutter app for the RAK Interiors shop and for following an interior project: timeline, site photos, payments, documents, designs, and approvals.
 
-The shop works without an account. Projects, checkout, orders, and support need a signed-in phone number. This build stores everything on the device (SQLite). The demo OTP is `123456`.
+Every screen needs a signed-in phone number: a signed-out user only sees sign-in and the public terms and privacy pages. By default the app talks to the RAK API (`API_BASE_URL`, dev server unless overridden). Build with `--dart-define=USE_REMOTE_API=false` to run against the local SQLite demo data instead, where the demo OTP is `123456`.
 
 Full walkthrough of screens, sign-in, data flow, and folder layout:
 

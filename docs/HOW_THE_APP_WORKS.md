@@ -5,9 +5,9 @@ RAK Interiors customer (`rak_customer`) is a Flutter app for two jobs:
 1. **Shop** — browse furniture and finishes, visualise a piece, add it to a cart, and place an order.
 2. **Interior projects** — follow a RAK fit-out: timeline, site photos, payments, documents, designs, and approvals.
 
-The shop works without an account. Projects, checkout, orders, saved addresses, notifications, and support require a signed-in phone number.
+Every screen requires a signed-in phone number, including the shop. A signed-out user only sees sign-in (`/login`) and the public `/terms`, `/terms/published`, and `/privacy` pages.
 
-Everything in this build runs **on the device**. There is no live backend. Data lives in a local SQLite database (Drift). Sign-in uses a fixed demo code. Payment, consultant replies, and order status changes are simulated so the screens can be exercised end to end.
+By default the app talks to the RAK API (`ApiConfig.baseUrl`, overridable with `--dart-define=API_BASE_URL=...`). With `--dart-define=USE_REMOTE_API=false` (and in tests) it runs entirely **on the device** instead: data lives in a local SQLite database (Drift), sign-in uses a fixed demo code, and payment, consultant replies, and order status changes are simulated so the screens can be exercised end to end. The rest of this walkthrough describes that local demo mode.
 
 ## Try it
 
@@ -16,7 +16,7 @@ flutter pub get
 flutter run
 ```
 
-The app opens on **Shop** (`/shop`).
+The app opens on the splash screen, then goes to **Home** (`/home`) if a session was restored, or to sign-in (`/login`) if not.
 
 ### Demo phones
 
@@ -32,15 +32,15 @@ Enter the number with a country code, for example `+91 98765 40001`. The code ex
 
 ## What the customer sees
 
-Five tabs stay at the bottom. They hide on product, checkout, visualise, sales-kit, and review screens.
+The tabs stay at the bottom once signed in. They hide on product, checkout, visualise, sales-kit, and review screens. All of them require a session.
 
-| Tab | Route | Signed in? | What it does |
-| --- | --- | --- | --- |
-| Home | `/home` | Optional | Storefront plus a project progress card when this account has interior work |
-| Shop | `/shop` | No | Categories, search, filters, favourites, branch, product detail |
-| Cart | `/cart` | No to browse, yes to pay | Lines, quantities, then checkout |
-| Orders | `/orders` | Yes | Shop orders and tracking |
-| Account | `/account` | Optional | Profile, favourites, enquiries, addresses, notifications, projects, support |
+| Tab | Route | What it does |
+| --- | --- | --- |
+| Home | `/home` | Storefront plus a project progress card when this account has interior work |
+| Inspiration | `/showcase` | Showcase projects, with "Discuss a similar project" |
+| Projects | `/projects` | Only shown when the account has interior projects |
+| Shop | `/shop` | Categories, search, filters, favourites, branch, product detail, cart |
+| Account | `/account` | Profile, favourites, enquiries, cart, orders, addresses, notifications, projects, support |
 
 ### Shop
 
@@ -61,7 +61,7 @@ Favourites are kept in memory for the current app session (`FavouritesCubit`). T
 
 ### Enquiry (not an order)
 
-`/enquiry` records a message, optionally tied to a product and the signed-in account. Guests can send one too. Status moves only inside the demo:
+`/enquiry` records a message, optionally tied to a product, and recorded against the signed-in account. Status moves only inside the demo:
 
 `submitted` → `contacted` → `quote_prepared` → `accepted` or `declined` → `closed`
 
@@ -69,7 +69,7 @@ An accepted quote is still not a shop order.
 
 ### Cart and checkout
 
-A guest cart exists before sign-in. Checkout, payment, and the address book require a session. If a signed-out customer opens one of those routes, the app sends them to `/login` and returns them afterward.
+The cart, checkout, payment, and the address book all belong to the signed-in account. If a session ends mid-flow, the app sends the customer to `/login` and returns them afterward.
 
 Checkout path:
 
@@ -91,7 +91,7 @@ Cancellation is offered while the order is `confirmed` or `preparing`. After dis
 
 ### Interior projects
 
-Project screens are outside the tab shell and require sign-in. Anjali’s account (`hasProjects: true`) is the one with data.
+Project screens require sign-in. The Projects tab only appears for accounts with interior work. Anjali’s account (`hasProjects: true`) is the one with data.
 
 | Route | Screen |
 | --- | --- |
@@ -164,15 +164,15 @@ Other cubits are created when their page opens.
 
 ## Routing and sign-in gates
 
-`lib/app/router.dart` builds a `GoRouter`. The initial location is `/shop`.
+`lib/app/router.dart` builds a `GoRouter`. The initial location is `/splash`, which goes to `/home` or `/login` once the session is restored.
 
-The router listens to `SessionCubit`. While the session is still `SessionUnknown` it does not redirect, so a cold start does not bounce the user. After that, these paths require a session:
+The router listens to `SessionCubit`. While the session is still `SessionUnknown` it does not redirect, so a cold start does not bounce the user. After that, **every route requires a session** except:
 
-`/projects`, `/notifications`, `/checkout`, `/orders`, `/address`, `/access-denied`, `/account/delete`, `/support/` (a specific ticket or new query).
+`/splash`, `/login` (and its sub-routes), `/terms`, `/terms/published`, `/privacy`.
 
-The support list itself (`/support`) can open signed out; creating or opening a ticket cannot.
+A signed-out user who opens any other route is sent to `/login`. A signed-in user who opens `/login` is sent to the remembered page or `/home`.
 
-`AuthReturn` remembers the page the customer was trying to open (`/login?from=...`) and sends them back after the code is accepted. Cancelling sign-in lands on a safe tab: cart for checkout, account for projects, shop otherwise.
+`AuthReturn` remembers the page the customer was trying to open (`/login?from=...`) and sends them back after the code is accepted.
 
 ## Where code lives
 

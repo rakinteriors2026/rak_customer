@@ -78,7 +78,7 @@ The domain layer does not yet call refresh; implement it so the app can add a re
 | Rule | Value |
 |------|--------|
 | Phone format | E.164: `^\+[1-9]\d{7,14}$` (spaces stripped) |
-| Code | Numeric, **6 digits** for delete-account; login accepts ≥ 4 digits client-side |
+| Code | Numeric, **6 digits** for account deletion (verified with `customer-login`, then `disable-customer-login` with the phone); login accepts ≥ 4 digits client-side |
 | Challenge TTL | 5 minutes |
 | Resend cooldown | 30 seconds (`resendAfter`) |
 | One-time | Challenge is consumed on successful verify/delete |

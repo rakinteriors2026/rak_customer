@@ -40,16 +40,52 @@ void main() {
     expect(result.valueOrNull?.queueLabel, 'Customer support');
   });
 
-  test('creates an order-context query', () async {
+  Future<void> insertOrder({required String id, required String accountId}) {
+    return db
+        .into(db.shopOrders)
+        .insert(
+          ShopOrdersCompanion.insert(
+            id: id,
+            accountId: accountId,
+            status: 'confirmed',
+            fullName: 'Rahul Nair',
+            mobile: '+919876540002',
+            addressLine: '12 MG Road',
+            postcode: '682016',
+            totalMinor: 4500000,
+            currency: 'INR',
+            createdAt: DateTime.utc(2026, 9, 1),
+          ),
+        );
+  }
+
+  test(
+    'creates an order-context query for an order the account owns',
+    () async {
+      await insertOrder(id: 'ord_demo', accountId: SeedData.buyerAccountId);
+
+      final result = await repository.createQuery(
+        accountId: SeedData.buyerAccountId,
+        subject: 'Delivery',
+        message: 'Need a delivery update.',
+        orderId: 'ord_demo',
+      );
+      expect(result.isSuccess, isTrue);
+      expect(result.valueOrNull?.orderId, 'ord_demo');
+      expect(result.valueOrNull?.projectId, isNull);
+    },
+  );
+
+  test('rejects an order-context query for another account\'s order', () async {
+    await insertOrder(id: 'ord_demo', accountId: SeedData.projectsAccountId);
+
     final result = await repository.createQuery(
       accountId: SeedData.buyerAccountId,
       subject: 'Delivery',
       message: 'Need a delivery update.',
       orderId: 'ord_demo',
     );
-    expect(result.isSuccess, isTrue);
-    expect(result.valueOrNull?.orderId, 'ord_demo');
-    expect(result.valueOrNull?.projectId, isNull);
+    expect(result.failureOrNull, isA<NotFoundFailure>());
   });
 
   test('rejects both project and order, or neither', () async {

@@ -191,14 +191,15 @@ class AuthRemoteRepositoryImpl implements AuthRepository {
     required String phone,
   }) async {
     try {
+      // disable-customer-login takes only the phone number, so the server
+      // does not check the code. Verify it first with the same call sign-in
+      // uses; a wrong or expired code stops here.
+      final verified = await verifyOtp(challengeId: phone, code: code);
+      if (verified case Err(:final failure)) return Err(failure);
       await _api.post(
-        'delete-account',
+        'disable-customer-login',
         auth: ApiAuthMode.required,
-        body: {
-          'challengeId': challengeId,
-          'code': code,
-          'phone': _backendPhone(phone),
-        },
+        body: {'phone': _backendPhone(phone)},
       );
       await _sessionStorage.clearSession();
       return const Success(null);

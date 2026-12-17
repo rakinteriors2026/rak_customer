@@ -32,18 +32,53 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('guest can browse the shop without signing in', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(800, 1800));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-
+  Future<void> pumpApp(WidgetTester tester, {String? accountId}) async {
+    if (accountId != null) {
+      await sl<SessionStorage>().saveSession(
+        StoredSession(
+          accountId: accountId,
+          accessToken: 'demo',
+          refreshToken: 'demo',
+        ),
+      );
+    }
     final sessionCubit = sl<SessionCubit>();
     await sessionCubit.restore();
     await tester.pumpWidget(RakCustomerApp(sessionCubit: sessionCubit));
     await tester.pumpAndSettle();
+  }
+
+  Future<void> openShopTab(WidgetTester tester) async {
+    await tester.tap(find.text('Shop').last);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('signed-out user is sent to sign in before the shop', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(800, 1800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await pumpApp(tester);
+
+    expect(find.text('Mobile number'), findsOneWidget);
+    expect(find.text('Send verification code'), findsOneWidget);
+    expect(find.text('Oak dining table'), findsNothing);
+    expect(find.text('Shop'), findsNothing);
+    await releaseApp(tester);
+  });
+
+  testWidgets('signed-in buyer can browse the shop and open the cart', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(800, 1800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await pumpApp(tester, accountId: SeedData.buyerAccountId);
+    await openShopTab(tester);
 
     expect(find.text('Oak dining table'), findsOneWidget);
-    expect(find.text('Shop'), findsWidgets);
-    expect(find.text('0'), findsWidgets);
+    expect(find.bySemanticsLabel('Cart, 0'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Cart'));
     await tester.pumpAndSettle();
@@ -56,18 +91,19 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(800, 1800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
-    final sessionCubit = sl<SessionCubit>();
-    await sessionCubit.restore();
-    await tester.pumpWidget(RakCustomerApp(sessionCubit: sessionCubit));
+    await pumpApp(tester, accountId: SeedData.buyerAccountId);
+    await openShopTab(tester);
+
+    expect(find.bySemanticsLabel('Cart, 0'), findsOneWidget);
+
+    await sl<AddCartItem>()(
+      productId: 'prod_oak_table',
+      accountId: SeedData.buyerAccountId,
+    );
     await tester.pumpAndSettle();
 
-    expect(find.text('0'), findsWidgets);
-
-    await sl<AddCartItem>()(productId: 'prod_oak_table');
-    await tester.pumpAndSettle();
-
+    expect(find.bySemanticsLabel('Cart, 1'), findsOneWidget);
     expect(find.text('1'), findsWidgets);
-    expect(find.text('0'), findsNothing);
     await releaseApp(tester);
   });
 
@@ -75,12 +111,10 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(800, 1800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
-    final sessionCubit = sl<SessionCubit>();
-    await sessionCubit.restore();
-    await tester.pumpWidget(RakCustomerApp(sessionCubit: sessionCubit));
-    await tester.pumpAndSettle();
+    await pumpApp(tester, accountId: SeedData.buyerAccountId);
+    await openShopTab(tester);
 
-    await tester.tap(find.text('Search furniture'));
+    await tester.tap(find.textContaining('Search furniture'));
     await tester.pumpAndSettle();
     expect(find.text('Search'), findsOneWidget);
 
@@ -91,54 +125,23 @@ void main() {
     await releaseApp(tester);
   });
 
-  testWidgets('projects in account sends a guest to sign in', (tester) async {
+  testWidgets('projects link in account opens the projects tab', (
+    tester,
+  ) async {
     await tester.binding.setSurfaceSize(const Size(800, 1800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
-    final sessionCubit = sl<SessionCubit>();
-    await sessionCubit.restore();
-    await tester.pumpWidget(RakCustomerApp(sessionCubit: sessionCubit));
-    await tester.pumpAndSettle();
+    await pumpApp(tester, accountId: SeedData.projectsAccountId);
 
-    await tester.tap(find.text('Account'));
+    await tester.tap(find.text('Account').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Projects'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Enter your mobile number'), findsOneWidget);
-    expect(find.text('Send verification code'), findsOneWidget);
-    await releaseApp(tester);
-  });
-
-  testWidgets('projects opens above the shop bar', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(800, 1800));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-
-    await sl<SessionStorage>().saveSession(
-      const StoredSession(
-        accountId: SeedData.projectsAccountId,
-        accessToken: 'demo',
-        refreshToken: 'demo',
-      ),
-    );
-    final sessionCubit = sl<SessionCubit>();
-    await sessionCubit.restore();
-    await tester.pumpWidget(RakCustomerApp(sessionCubit: sessionCubit));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('Account'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Projects'));
+    await tester.ensureVisible(find.text('Projects').first);
+    await tester.tap(find.text('Projects').first);
     await tester.pumpAndSettle();
 
     expect(find.text('My projects'), findsOneWidget);
     expect(find.text('Panampilly Nagar villa'), findsOneWidget);
-    expect(find.text('Inspiration'), findsNothing);
-
-    await tester.tap(find.byTooltip('Back'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Your project'), findsWidgets);
+    // Projects is a bottom-bar tab, so the bar stays visible.
     expect(find.text('Inspiration'), findsOneWidget);
     await releaseApp(tester);
   });
@@ -149,10 +152,8 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(800, 2800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
-    final sessionCubit = sl<SessionCubit>();
-    await sessionCubit.restore();
-    await tester.pumpWidget(RakCustomerApp(sessionCubit: sessionCubit));
-    await tester.pumpAndSettle();
+    await pumpApp(tester, accountId: SeedData.buyerAccountId);
+    await openShopTab(tester);
 
     await tester.ensureVisible(find.text('Walk-in wardrobe'));
     await tester.tap(find.text('Walk-in wardrobe'));
