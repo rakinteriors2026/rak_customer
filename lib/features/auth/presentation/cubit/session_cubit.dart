@@ -79,6 +79,12 @@ class SessionCubit extends Cubit<SessionState> {
     );
   }
 
+  void updateAccount(Account account) {
+    if (state is SessionAuthenticated) {
+      emit(SessionAuthenticated(account));
+    }
+  }
+
   void signedIn(Account account) {
     final previous = state;
     // F-07: account switch without a sign-out in between — wipe the prior

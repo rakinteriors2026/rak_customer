@@ -48,7 +48,10 @@ class EnquiryDetailCubit extends Cubit<EnquiryDetailState> {
     _isLoading = true;
     try {
       emit(const EnquiryDetailLoading());
-      final result = await _getProductEnquiry(enquiryId);
+      final result = await _getProductEnquiry(
+        enquiryId,
+        forceRefresh: forceRefresh,
+      );
       if (isClosed) return;
       result.fold(
         onSuccess: (enquiry) => emit(EnquiryDetailLoaded(enquiry)),

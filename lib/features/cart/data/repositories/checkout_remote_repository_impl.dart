@@ -4,6 +4,7 @@ import 'package:rak_customer/core/domain/session_teardown.dart';
 import 'package:rak_customer/core/network/api_client.dart';
 import 'package:rak_customer/core/network/json_parsers.dart';
 import 'package:rak_customer/features/cart/domain/entities/delivery_address.dart';
+import 'package:rak_customer/features/cart/domain/entities/razorpay_order.dart';
 import 'package:rak_customer/features/cart/domain/entities/shop_order.dart';
 import 'package:rak_customer/features/cart/domain/repositories/checkout_repository.dart';
 
@@ -91,6 +92,60 @@ class CheckoutRemoteRepositoryImpl implements CheckoutRepository, SessionScoped 
   }
 
   @override
+  Future<Result<RazorpayOrder>> createRazorpayOrder({
+    required String accountId,
+  }) async {
+    try {
+      final raw = await _api.post(
+        'create-razorpay-order',
+        auth: ApiAuthMode.required,
+      );
+      final json = raw as Map<String, dynamic>;
+      return Success(
+        RazorpayOrder(
+          orderId: JsonParsers.nullableStr(json['orderId']) ??
+              JsonParsers.str(json['order_id']),
+          amountMinor: JsonParsers.nullableInt(json['amountMinor']) ??
+              JsonParsers.intVal(json['amount']),
+          currency: JsonParsers.str(json['currency'], 'INR'),
+          receipt: JsonParsers.nullableStr(json['receipt']),
+          keyId: JsonParsers.nullableStr(json['keyId']) ??
+              JsonParsers.nullableStr(json['key_id']),
+        ),
+      );
+    } on Failure catch (failure) {
+      return Err(failure);
+    } catch (_) {
+      return const Err(UnknownFailure());
+    }
+  }
+
+  @override
+  Future<Result<ShopOrder>> verifyRazorpayPayment({
+    required String accountId,
+    required String razorpayPaymentId,
+    required String razorpayOrderId,
+    required String razorpaySignature,
+  }) async {
+    try {
+      final raw = await _api.post(
+        'verify-razorpay-payment',
+        auth: ApiAuthMode.required,
+        body: {
+          'razorpay_payment_id': razorpayPaymentId,
+          'razorpay_order_id': razorpayOrderId,
+          'razorpay_signature': razorpaySignature,
+        },
+      );
+      return Success(_parseOrder(raw as Map<String, dynamic>));
+    } on Failure catch (failure) {
+      return Err(failure);
+    } catch (_) {
+      return const Err(UnknownFailure());
+    }
+  }
+
+  @override
   Future<Result<ShopOrder>> getOrder({
     required String accountId,
     required String orderId,
@@ -128,10 +183,36 @@ class CheckoutRemoteRepositoryImpl implements CheckoutRepository, SessionScoped 
     required String accountId,
     required String orderId,
     required String status,
+    String? reason,
   }) async {
-    return const Err(
-      ServiceUnavailableFailure('Order status changes are handled by RAK support.'),
-    );
+    final isCancel = status == 'cancellation_requested';
+    final isReturn = status == 'return_requested';
+    if (!isCancel && !isReturn) {
+      return const Err(
+        ServiceUnavailableFailure(
+          'Order status changes are handled by RAK support.',
+        ),
+      );
+    }
+    final trimmedReason = reason?.trim();
+    final effectiveReason = (trimmedReason != null && trimmedReason.isNotEmpty)
+        ? trimmedReason
+        : (isCancel ? 'Ordered by mistake' : 'Changed my mind');
+    try {
+      final raw = await _api.post(
+        isCancel ? 'request-order-cancellation' : 'request-order-return',
+        auth: ApiAuthMode.required,
+        body: {
+          'orderId': orderId,
+          'reason': effectiveReason,
+        },
+      );
+      return Success(_parseOrder(raw as Map<String, dynamic>));
+    } on Failure catch (failure) {
+      return Err(failure);
+    } catch (_) {
+      return const Err(UnknownFailure());
+    }
   }
 
   DeliveryAddress _parseAddress(Map<String, dynamic> json) {

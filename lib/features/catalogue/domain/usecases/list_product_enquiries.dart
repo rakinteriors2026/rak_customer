@@ -6,7 +6,13 @@ class ListProductEnquiries {
   const ListProductEnquiries(this._repository);
   final EnquiryRepository _repository;
 
-  Future<Result<List<ProductEnquiry>>> call({String? accountId}) {
-    return _repository.listEnquiries(accountId: accountId);
+  Future<Result<List<ProductEnquiry>>> call({
+    String? accountId,
+    bool forceRefresh = false,
+  }) {
+    return _repository.listEnquiries(
+      accountId: accountId,
+      forceRefresh: forceRefresh,
+    );
   }
 }

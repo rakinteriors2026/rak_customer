@@ -27,15 +27,24 @@ class RakStatusBanner extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(radius),
         child: Padding(
-          padding: EdgeInsets.all(context.s(12)),
+          padding: EdgeInsets.symmetric(
+            horizontal: context.s(14),
+            vertical: context.s(12),
+          ),
           child: trailing == null
-              ? FigText(text, style: AppText.caption, color: AppColors.accent)
+              ? FigText(
+                  text,
+                  style: AppText.caption.copyWith(fontWeight: FontWeight.w500),
+                  color: AppColors.accent,
+                )
               : Row(
                   children: [
                     Expanded(
                       child: FigText(
                         text,
-                        style: AppText.caption,
+                        style: AppText.caption.copyWith(
+                          fontWeight: FontWeight.w500,
+                        ),
                         color: AppColors.accent,
                       ),
                     ),

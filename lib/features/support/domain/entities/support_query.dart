@@ -1,3 +1,19 @@
+class SupportReply {
+  const SupportReply({
+    required this.id,
+    required this.author,
+    required this.authorName,
+    required this.message,
+    required this.createdAt,
+  });
+
+  final String id;
+  final String author;
+  final String authorName;
+  final String message;
+  final DateTime createdAt;
+}
+
 class SupportQuery {
   const SupportQuery({
     required this.id,
@@ -9,6 +25,7 @@ class SupportQuery {
     this.projectId,
     this.orderId,
     this.queueLabel,
+    this.replies = const [],
   });
 
   final String id;
@@ -20,6 +37,7 @@ class SupportQuery {
   final String status;
   final String? queueLabel;
   final DateTime createdAt;
+  final List<SupportReply> replies;
 
   String get contextLabel {
     if (projectId != null) return 'Project';
@@ -37,6 +55,9 @@ class SupportQuery {
   };
 
   String? get consultantReply {
+    if (replies.isNotEmpty) {
+      return replies.last.message;
+    }
     if (status == 'replied' || status == 'closed') {
       return 'Thanks for writing. I have your note and will confirm the next step on this ${contextLabel.toLowerCase()}.';
     }

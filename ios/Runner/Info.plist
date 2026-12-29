@@ -51,6 +51,13 @@
 			<string>http</string>
 			<string>tel</string>
 			<string>mailto</string>
+			<string>tez</string>
+			<string>gpay</string>
+			<string>phonepe</string>
+			<string>paytmmp</string>
+			<string>upi</string>
+			<string>bhim</string>
+			<string>credpay</string>
 		</array>
 		<key>NSCameraUsageDescription</key>
 		<string>RAK uses the camera so you can place a product in your room.</string>

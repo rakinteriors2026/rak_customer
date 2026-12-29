@@ -69,6 +69,8 @@ class CreateQueryCubit extends Cubit<CreateQueryState> {
   final String accountId;
   final String? prefilledProjectId;
   final String? prefilledOrderId;
+  SupportContexts? _cachedContexts;
+  SupportContextOption? _lastSelected;
 
   Future<void> load() async {
     emit(const CreateQueryLoading());
@@ -98,6 +100,8 @@ class CreateQueryCubit extends Cubit<CreateQueryState> {
               .firstOrNull;
         }
         selected ??= contexts.options.first;
+        _cachedContexts = contexts;
+        _lastSelected = selected;
         emit(CreateQueryReady(contexts: contexts, selected: selected));
       },
       onFailure: (failure) => emit(CreateQueryError(failure.message)),
@@ -107,7 +111,19 @@ class CreateQueryCubit extends Cubit<CreateQueryState> {
   void select(SupportContextOption option) {
     final state = this.state;
     if (state is! CreateQueryReady || state.submitting) return;
+    _lastSelected = option;
     emit(state.copyWith(selected: option, clearError: true));
+  }
+
+  void resetForm() {
+    final contexts = _cachedContexts;
+    if (contexts == null || contexts.isEmpty) return;
+    emit(
+      CreateQueryReady(
+        contexts: contexts,
+        selected: _lastSelected ?? contexts.options.first,
+      ),
+    );
   }
 
   Future<void> submit({

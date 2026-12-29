@@ -35,12 +35,15 @@ class EnquiryListCubit extends Cubit<EnquiryListState> {
   final String? accountId;
   bool _isLoading = false;
 
-  Future<void> load({bool forceRefresh = false}) async {
+  Future<void> load({bool forceRefresh = false, bool silent = false}) async {
     if (_isLoading && !forceRefresh) return;
     _isLoading = true;
     try {
-      emit(const EnquiryListLoading());
-      final result = await _listProductEnquiries(accountId: accountId);
+      if (!silent) emit(const EnquiryListLoading());
+      final result = await _listProductEnquiries(
+        accountId: accountId,
+        forceRefresh: forceRefresh,
+      );
       if (isClosed) return;
       result.fold(
         onSuccess: (enquiries) {

@@ -10,7 +10,9 @@ class AppTheme {
     statusBarColor: Colors.transparent,
     statusBarIconBrightness: Brightness.dark,
     statusBarBrightness: Brightness.light,
-    systemNavigationBarColor: AppColors.canvas,
+    systemNavigationBarColor: Colors.transparent,
+    systemNavigationBarDividerColor: Colors.transparent,
+    systemNavigationBarContrastEnforced: false,
     systemNavigationBarIconBrightness: Brightness.dark,
   );
 
@@ -122,11 +124,11 @@ class AppTheme {
         labelStyle: AppText.caption,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadii.button),
-          borderSide: BorderSide.none,
+          borderSide: const BorderSide(color: AppColors.line, width: 1.0),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadii.button),
-          borderSide: BorderSide.none,
+          borderSide: const BorderSide(color: AppColors.line, width: 1.0),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadii.button),
@@ -161,12 +163,12 @@ class AppTheme {
 
 class AppDecorations {
   static List<BoxShadow> get card => const [
-    BoxShadow(color: Color(0x14000000), blurRadius: 24, offset: Offset(0, 10)),
+    BoxShadow(color: Color(0x0B000000), blurRadius: 16, offset: Offset(0, 6)),
   ];
 
   /// Lighter lift used on the project screens.
   static List<BoxShadow> get cardSoft => const [
-    BoxShadow(color: Color(0x0A000000), blurRadius: 8, offset: Offset(0, 2)),
+    BoxShadow(color: Color(0x07000000), blurRadius: 8, offset: Offset(0, 2)),
   ];
 }
 

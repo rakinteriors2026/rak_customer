@@ -79,9 +79,29 @@ class ProductArtwork extends StatelessWidget {
     );
   }
 
+  static const _fallbackUrls = {
+    'table': 'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=700&q=80',
+    'sofa': 'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=700&q=80',
+    'light': 'https://images.unsplash.com/photo-1615873968403-89e068629265?auto=format&fit=crop&w=700&q=80',
+    'wardrobe': 'https://images.unsplash.com/photo-1595428774223-ef52624120d2?auto=format&fit=crop&w=700&q=80',
+    'rug': 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=700&q=80',
+    'chair': 'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=700&q=80',
+  };
+
+  static const _defaultFallbackUrl =
+      'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=700&q=80';
+
   Widget _picture({bool cover = false}) {
     final imageFit = cover ? BoxFit.cover : fit;
-    final fallback = _ArtworkFallback(width: width, height: height);
+    final iconFallback = _ArtworkFallback(width: width, height: height);
+    final urlFallback = Image.network(
+      _fallbackUrls[imageHint] ?? _defaultFallbackUrl,
+      width: cover ? null : width,
+      height: cover ? null : height,
+      fit: imageFit,
+      alignment: Alignment.center,
+      errorBuilder: (context, error, stackTrace) => iconFallback,
+    );
     final source = imageUrl;
 
     // Prefer an explicit network URL when provided.
@@ -92,34 +112,33 @@ class ProductArtwork extends StatelessWidget {
         height: cover ? null : height,
         fit: imageFit,
         alignment: Alignment.center,
-        errorBuilder: (context, error, stackTrace) => fallback,
+        errorBuilder: (context, error, stackTrace) => urlFallback,
       );
     }
 
-    // Otherwise resolve to a bundled asset: explicit asset path first,
-    // then the legacy hint lookup.
-    final asset = (source != null && source.isNotEmpty)
-        ? source
-        : assetFor(imageHint);
+    // Use editorial Unsplash fallback when no explicit image URL is provided.
+    if (source == null || source.isEmpty) {
+      return urlFallback;
+    }
 
-    if (_isRaster(asset)) {
+    if (_isRaster(source)) {
       return Image.asset(
-        asset,
+        source,
         width: cover ? null : width,
         height: cover ? null : height,
         fit: imageFit,
         alignment: Alignment.center,
-        errorBuilder: (context, error, stackTrace) => fallback,
+        errorBuilder: (context, error, stackTrace) => urlFallback,
       );
     }
 
     return SvgPicture.asset(
-      asset,
+      source,
       width: width,
       height: height,
       fit: fit,
-      placeholderBuilder: (_) => fallback,
-      errorBuilder: (context, error, stackTrace) => fallback,
+      placeholderBuilder: (_) => urlFallback,
+      errorBuilder: (context, error, stackTrace) => urlFallback,
     );
   }
 }

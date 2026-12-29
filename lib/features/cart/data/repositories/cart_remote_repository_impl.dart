@@ -42,6 +42,14 @@ class CartRemoteRepositoryImpl implements CartRepository, SessionScoped {
     final key = _cacheKey(accountId);
     final cached = _cache[key];
     if (cached != null) return Future.value(Success(cached));
+    return _fetchCart(accountId: accountId);
+  }
+
+  Future<Result<ShoppingCart>> _fetchCart({
+    String? accountId,
+    bool allowRefreshOnGuest = true,
+  }) {
+    final key = _cacheKey(accountId);
     return _inFlightGetCart.putIfAbsent(key, () async {
       try {
         final raw = await _api.get(
@@ -49,9 +57,25 @@ class CartRemoteRepositoryImpl implements CartRepository, SessionScoped {
           auth: ApiAuthMode.optional,
           query: accountId == null ? {'cartId': _guestCartId} : const {},
         );
-        return Success(
-          _publish(accountId, _parseCart(raw as Map<String, dynamic>)),
-        );
+        final cart = _parseCart(raw as Map<String, dynamic>);
+        // PDF spec: get-cart does not return 401 when the access token has
+        // expired — it silently returns a guest cart whose id starts with
+        // `cart_guest_`. Refresh once and re-fetch if signed in.
+        if (allowRefreshOnGuest &&
+            accountId != null &&
+            cart.id.startsWith('cart_guest_')) {
+          final refreshed = await _api.refreshSession();
+          if (refreshed) {
+            final retryRaw = await _api.get(
+              'get-cart',
+              auth: ApiAuthMode.optional,
+            );
+            return Success(
+              _publish(accountId, _parseCart(retryRaw as Map<String, dynamic>)),
+            );
+          }
+        }
+        return Success(_publish(accountId, cart));
       } on Failure catch (failure) {
         return Err(failure);
       } catch (_) {
@@ -76,8 +100,14 @@ class CartRemoteRepositoryImpl implements CartRepository, SessionScoped {
           if (accountId == null) 'cartId': _guestCartId,
         },
       );
-      return Success(
-        _publish(accountId, _parseCart(raw as Map<String, dynamic>)),
+      final parsed = _parseCart(raw as Map<String, dynamic>);
+      // add-cart-item omits deliveryMinor & payment; re-fetch get-cart so
+      // pricing and payment availability stay accurate.
+      _cache.remove(_cacheKey(accountId));
+      final refreshed = await _fetchCart(accountId: accountId);
+      return refreshed.fold(
+        onSuccess: (cart) => Success(cart),
+        onFailure: (_) => Success(_publish(accountId, parsed)),
       );
     } on Failure catch (failure) {
       return Err(failure);
@@ -102,8 +132,13 @@ class CartRemoteRepositoryImpl implements CartRepository, SessionScoped {
           if (accountId == null) 'cartId': _guestCartId,
         },
       );
-      return Success(
-        _publish(accountId, _parseCart(raw as Map<String, dynamic>)),
+      final parsed = _parseCart(raw as Map<String, dynamic>);
+      // update-cart-line omits deliveryMinor & payment; re-fetch get-cart.
+      _cache.remove(_cacheKey(accountId));
+      final refreshed = await _fetchCart(accountId: accountId);
+      return refreshed.fold(
+        onSuccess: (cart) => Success(cart),
+        onFailure: (_) => Success(_publish(accountId, parsed)),
       );
     } on Failure catch (failure) {
       return Err(failure);
@@ -144,12 +179,21 @@ class CartRemoteRepositoryImpl implements CartRepository, SessionScoped {
           ),
         )
         .toList(growable: false);
+    final paymentMap = json['payment'] as Map<String, dynamic>?;
+    final payment = paymentMap == null
+        ? const CartPaymentOptions()
+        : CartPaymentOptions(
+            online: JsonParsers.boolVal(paymentMap['online'], true),
+            cod: JsonParsers.boolVal(paymentMap['cod'], true),
+          );
     return ShoppingCart(
       id: JsonParsers.str(json['id']),
       lines: lines,
       totalMinor: JsonParsers.intVal(json['totalMinor']),
       currency: JsonParsers.str(json['currency'], 'INR'),
       version: JsonParsers.intVal(json['version'], 1),
+      deliveryMinor: JsonParsers.nullableInt(json['deliveryMinor']),
+      payment: payment,
     );
   }
 }

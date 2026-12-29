@@ -63,7 +63,11 @@ class _ProductPickerFieldState extends State<ProductPickerField> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const FigText('Product (optional)', style: AppText.caption),
+            FigText(
+              'Product (optional)',
+              style: AppText.caption.copyWith(fontWeight: FontWeight.w500),
+              color: AppColors.ink,
+            ),
             SizedBox(height: context.s(6)),
             InkWell(
               onTap: !widget.enabled

@@ -19,6 +19,7 @@ class ProjectDocument {
     'agreement' => 'Agreement',
     'quotation' => 'Quotation',
     'invoice' => 'Invoice',
+    'sales_kit' => 'Sales kit',
     _ => type,
   };
 }

@@ -123,10 +123,7 @@ class _ToastOverlayState extends State<_ToastOverlay>
         AppColors.destructive,
         CupertinoIcons.exclamationmark_circle_fill,
       ),
-      RakToastType.info => (
-        AppColors.brass,
-        CupertinoIcons.info_circle_fill,
-      ),
+      RakToastType.info => (AppColors.brass, CupertinoIcons.info_circle_fill),
     };
 
     return Positioned(
@@ -185,11 +182,13 @@ class _ToastOverlayState extends State<_ToastOverlay>
                           widget.message,
                           maxLines: 3,
                           overflow: TextOverflow.ellipsis,
-                          style: AppText.body.fig(context).copyWith(
-                            color: AppColors.ink,
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w500,
-                          ),
+                          style: AppText.body
+                              .fig(context)
+                              .copyWith(
+                                color: AppColors.ink,
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w500,
+                              ),
                         ),
                       ),
                       SizedBox(width: context.s(8)),

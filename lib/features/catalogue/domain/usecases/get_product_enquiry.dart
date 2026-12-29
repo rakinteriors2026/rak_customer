@@ -6,7 +6,10 @@ class GetProductEnquiry {
   const GetProductEnquiry(this._repository);
   final EnquiryRepository _repository;
 
-  Future<Result<ProductEnquiry>> call(String enquiryId) {
-    return _repository.getEnquiry(enquiryId);
+  Future<Result<ProductEnquiry>> call(
+    String enquiryId, {
+    bool forceRefresh = false,
+  }) {
+    return _repository.getEnquiry(enquiryId, forceRefresh: forceRefresh);
   }
 }

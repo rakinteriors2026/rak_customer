@@ -79,6 +79,10 @@ class VisualiseHubPage extends StatelessWidget {
     return RakPage(
       title: 'Make room for it',
       subtitle: productName,
+      titleStyle: AppText.title.copyWith(
+        fontSize: 16.5,
+        fontWeight: FontWeight.w700,
+      ),
       onBack: () => context.pop(),
       bottomBar: _CaptionBar(
         label: 'Back to product',
@@ -89,32 +93,58 @@ class VisualiseHubPage extends StatelessWidget {
       child: ListView(
         padding: context.figPagePadding,
         children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(context.s(AppRadii.card)),
-            child: ColoredBox(
-              color: AppColors.sand,
-              child: SizedBox(
-                height: context.s(198),
-                width: double.infinity,
-                child: ProductArtwork(
-                  imageHint: imageHint,
-                  imageUrl: imageUrl,
-                  fit: BoxFit.cover,
-                ),
+          Container(
+            decoration: BoxDecoration(
+              color: AppColors.soft,
+              borderRadius: BorderRadius.circular(context.s(18)),
+              border: Border.all(color: AppColors.line),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: SizedBox(
+              height: context.s(210),
+              width: double.infinity,
+              child: ProductArtwork(
+                imageHint: imageHint,
+                imageUrl: imageUrl,
+                fit: BoxFit.cover,
               ),
             ),
           ),
-          const SizedBox(height: AppSpacing.md),
-          FigText('Picture the possibilities.', style: AppText.title),
-          const SizedBox(height: AppSpacing.sm),
-          FigText(
-            _blurb,
-            style: AppText.body,
-            color: AppColors.muted,
+          SizedBox(height: context.s(16)),
+          Container(
+            padding: EdgeInsets.all(context.s(16)),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(context.s(16)),
+              border: Border.all(color: AppColors.line),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                FigText(
+                  'Picture the possibilities.',
+                  style: AppText.label.copyWith(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.ink,
+                  ),
+                  color: AppColors.ink,
+                ),
+                SizedBox(height: context.s(4)),
+                FigText(
+                  _blurb,
+                  style: AppText.caption.copyWith(
+                    fontSize: 12,
+                    height: 1.45,
+                  ),
+                  color: AppColors.muted,
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: AppSpacing.md),
+          SizedBox(height: context.s(16)),
           for (var i = 0; i < experiences.length; i++) ...[
-            if (i > 0) const SizedBox(height: AppSpacing.sm),
+            if (i > 0) SizedBox(height: context.s(10)),
             experiences[i],
           ],
         ],
@@ -187,23 +217,84 @@ class _VisualiseAiPageState extends State<VisualiseAiPage> {
         barCaption: 'Prototype · No photo is uploaded',
         onBar: () => context.push('$_base/ai/generating'),
         children: [
-          const RakPhoto(
-            asset: 'assets/photos/hero_home.png',
-            height: 224,
-            radius: AppRadii.card,
+          Stack(
+            children: [
+              Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(context.s(16)),
+                  border: Border.all(color: AppColors.line),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: const RakPhoto(
+                  asset: 'assets/photos/hero_home.png',
+                  height: 224,
+                  radius: 0,
+                ),
+              ),
+              Positioned(
+                top: context.s(12),
+                left: context.s(12),
+                child: Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: context.s(10),
+                    vertical: context.s(4),
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.successBg,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: AppColors.successBorder),
+                  ),
+                  child: Text(
+                    'PHOTO READY',
+                    style: AppText.caption2.copyWith(
+                      fontSize: 9,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.6,
+                      color: AppColors.success,
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: AppSpacing.md),
-          FigText('Living room · Photo ready', style: AppText.label),
-          const SizedBox(height: AppSpacing.md),
-          const RakInfoCard(
-            title: 'A space that feels like yours',
-            detail: 'We’ll keep the room layout and place the selected chair.',
-          ),
-          const SizedBox(height: AppSpacing.md),
-          FigText(
-            'Selected product: ${widget.productName} Natural oak · Sand fabric',
-            style: AppText.body,
-            color: AppColors.muted,
+          Container(
+            padding: EdgeInsets.all(context.s(16)),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(context.s(16)),
+              border: Border.all(color: AppColors.line),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                FigText(
+                  'A space that feels like yours',
+                  style: AppText.caption.copyWith(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.ink,
+                  ),
+                  color: AppColors.ink,
+                ),
+                SizedBox(height: context.s(4)),
+                FigText(
+                  'We’ll keep the room layout and place the selected piece naturally.',
+                  style: AppText.caption2.copyWith(fontSize: 11.5, height: 1.4),
+                  color: AppColors.muted,
+                ),
+                const Divider(height: 20, color: AppColors.line),
+                FigText(
+                  'Selected: ${widget.productName}',
+                  style: AppText.caption2.copyWith(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.brass,
+                  ),
+                  color: AppColors.brass,
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: AppSpacing.md),
           RakButton(
@@ -221,25 +312,54 @@ class _VisualiseAiPageState extends State<VisualiseAiPage> {
         barStyle: RakButtonStyle.secondary,
         onBar: () => context.go('$_base/ai/ready'),
         children: [
-          const RakPhoto(
-            asset: 'assets/photos/hero_home.png',
-            height: 224,
-            radius: AppRadii.card,
+          Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(context.s(16)),
+              border: Border.all(color: AppColors.line),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: const RakPhoto(
+              asset: 'assets/photos/hero_home.png',
+              height: 210,
+              radius: 0,
+            ),
           ),
           const SizedBox(height: AppSpacing.md),
-          FigText('Bringing your idea into focus', style: AppText.title),
-          const SizedBox(height: AppSpacing.md),
-          const RakProgressBar(value: 0.67),
-          const SizedBox(height: AppSpacing.md),
-          FigText(
-            '✓ Photo checked\n✓ Style selected\nCreating your room concept…',
-            style: AppText.body,
-            color: AppColors.muted,
+          Container(
+            padding: EdgeInsets.all(context.s(16)),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(context.s(16)),
+              border: Border.all(color: AppColors.line),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                FigText(
+                  'Bringing your idea into focus',
+                  style: AppText.caption.copyWith(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.ink,
+                  ),
+                  color: AppColors.ink,
+                ),
+                SizedBox(height: context.s(12)),
+                const RakProgressBar(value: 0.67),
+                SizedBox(height: context.s(12)),
+                FigText(
+                  '✓ Photo checked\n✓ Style selected\nCreating your room concept…',
+                  style: AppText.caption2.copyWith(fontSize: 11.5, height: 1.6),
+                  color: AppColors.muted,
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: AppSpacing.md),
           FigText(
             'Sample preview · This prototype will show an illustrative result.',
-            style: AppText.caption,
+            style: AppText.caption2.copyWith(fontSize: 11),
+            color: AppColors.subtle,
           ),
         ],
       ),
@@ -250,22 +370,55 @@ class _VisualiseAiPageState extends State<VisualiseAiPage> {
         barCaption: 'Saved within this prototype only',
         onBar: () => context.push('$_base/saved'),
         children: [
-          const RakPhoto(
-            asset: 'assets/photos/ai_room_result.png',
-            height: 264,
-            radius: AppRadii.card,
+          Stack(
+            children: [
+              Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(context.s(16)),
+                  border: Border.all(color: AppColors.line),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: const RakPhoto(
+                  asset: 'assets/photos/ai_room_result.png',
+                  height: 260,
+                  radius: 0,
+                ),
+              ),
+              Positioned(
+                top: context.s(12),
+                left: context.s(12),
+                child: Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: context.s(10),
+                    vertical: context.s(4),
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.brass,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    'SAMPLE AI CONCEPT',
+                    style: AppText.caption2.copyWith(
+                      fontSize: 9,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.6,
+                      color: AppColors.white,
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: AppSpacing.md),
-          FigText('SAMPLE AI CONCEPT', style: AppText.caption),
           const SizedBox(height: AppSpacing.md),
           const RakInfoCard(
             title: 'An idea to sit with',
             detail: 'Scale, finish and placement are illustrative samples.',
           ),
-          const SizedBox(height: AppSpacing.md),
+          const SizedBox(height: AppSpacing.sm),
           FigText(
             'Concept imagery is illustrative. Product shape, finish and scale may vary; confirm details before ordering.',
-            style: AppText.caption,
+            style: AppText.caption2.copyWith(fontSize: 11),
+            color: AppColors.muted,
           ),
           const SizedBox(height: AppSpacing.md),
           RakButton(
@@ -282,12 +435,33 @@ class _VisualiseAiPageState extends State<VisualiseAiPage> {
         barCaption: 'Your other saved concepts are safe',
         onBar: () => context.go('$_base/ai/photo'),
         children: [
-          FigText('This photo couldn’t be opened', style: AppText.title),
-          const SizedBox(height: AppSpacing.sm),
-          FigText(
-            'Try a JPG or PNG under 10 MB. If the upload was interrupted, check your connection and choose the photo again.',
-            style: AppText.body,
-            color: AppColors.muted,
+          Container(
+            padding: EdgeInsets.all(context.s(16)),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(context.s(16)),
+              border: Border.all(color: AppColors.line),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                FigText(
+                  'This photo couldn’t be opened',
+                  style: AppText.caption.copyWith(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.ink,
+                  ),
+                  color: AppColors.ink,
+                ),
+                SizedBox(height: context.s(6)),
+                FigText(
+                  'Try a JPG or PNG under 10 MB. If the upload was interrupted, check your connection and choose the photo again.',
+                  style: AppText.caption2.copyWith(fontSize: 11.5, height: 1.45),
+                  color: AppColors.muted,
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: AppSpacing.md),
           const RakInfoCard(
@@ -310,12 +484,33 @@ class _VisualiseAiPageState extends State<VisualiseAiPage> {
         barCaption: 'Your photo and style choices are retained',
         onBar: () => context.go('$_base/ai/generating'),
         children: [
-          FigText('We couldn’t finish this concept', style: AppText.title),
-          const SizedBox(height: AppSpacing.sm),
-          FigText(
-            'The connection was interrupted. Try again using the same photo and style, or choose another room photo.',
-            style: AppText.body,
-            color: AppColors.muted,
+          Container(
+            padding: EdgeInsets.all(context.s(16)),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(context.s(16)),
+              border: Border.all(color: AppColors.line),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                FigText(
+                  'We couldn’t finish this concept',
+                  style: AppText.caption.copyWith(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.ink,
+                  ),
+                  color: AppColors.ink,
+                ),
+                SizedBox(height: context.s(6)),
+                FigText(
+                  'The connection was interrupted. Try again using the same photo and style, or choose another room photo.',
+                  style: AppText.caption2.copyWith(fontSize: 11.5, height: 1.45),
+                  color: AppColors.muted,
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: AppSpacing.md),
           const RakInfoCard(
@@ -340,43 +535,65 @@ class _VisualiseAiPageState extends State<VisualiseAiPage> {
         children: [
           Container(
             width: double.infinity,
-            padding: EdgeInsets.all(context.s(24)),
+            padding: EdgeInsets.all(context.s(20)),
             decoration: BoxDecoration(
               color: AppColors.surface,
-              borderRadius: BorderRadius.circular(context.s(AppRadii.card)),
-              border: Border.all(
-                color: AppColors.line,
-                style: BorderStyle.solid,
-              ),
+              borderRadius: BorderRadius.circular(context.s(16)),
+              border: Border.all(color: AppColors.line),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SvgPicture.asset(
-                  'assets/icons/visualise_upload.svg',
+                Container(
                   width: context.s(48),
                   height: context.s(48),
+                  decoration: BoxDecoration(
+                    color: AppColors.soft,
+                    borderRadius: BorderRadius.circular(context.s(14)),
+                  ),
+                  alignment: Alignment.center,
+                  child: SvgPicture.asset(
+                    'assets/icons/visualise_upload.svg',
+                    width: context.s(26),
+                    height: context.s(26),
+                  ),
                 ),
-                const SizedBox(height: AppSpacing.sm),
+                SizedBox(height: context.s(14)),
                 FigText(
                   'Start with a room photo',
                   style: AppText.label.copyWith(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.ink,
                   ),
+                  color: AppColors.ink,
                 ),
-                const SizedBox(height: AppSpacing.xs),
+                SizedBox(height: context.s(4)),
                 FigText(
                   'Choose a bright, wide photo with the floor and walls visible.',
-                  style: AppText.body.copyWith(fontSize: 12),
+                  style: AppText.caption.copyWith(fontSize: 12, height: 1.4),
                   color: AppColors.muted,
                 ),
-                const SizedBox(height: AppSpacing.xs),
-                FigText(
-                  'JPG or PNG · Up to 10 MB',
-                  style: AppText.caption.copyWith(fontSize: 11),
+                SizedBox(height: context.s(8)),
+                Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: context.s(9),
+                    vertical: context.s(3.5),
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.soft,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    'JPG or PNG · Up to 10 MB',
+                    style: AppText.caption2.copyWith(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.brass,
+                    ),
+                  ),
                 ),
-                const SizedBox(height: AppSpacing.md),
+                SizedBox(height: context.s(16)),
                 RakButton(
                   label: 'Choose a photo',
                   onPressed: () => context.push('$_base/ai/ready'),
@@ -389,16 +606,38 @@ class _VisualiseAiPageState extends State<VisualiseAiPage> {
             title: 'A clearer view, a better idea',
             detail:
                 'Stand in a corner. Keep the room well lit and avoid people in the photo.',
-            titleStyle: AppText.label.fig(context).copyWith(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
+            titleStyle: AppText.caption.copyWith(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+              color: AppColors.ink,
             ),
-            detailStyle: AppText.caption.fig(context).copyWith(fontSize: 11.5),
+            detailStyle: AppText.caption2.copyWith(fontSize: 11.5),
           ),
           const SizedBox(height: AppSpacing.md),
-          FigText(
-            'Only your selected photo is used. Nothing is shared automatically.',
-            style: AppText.caption.copyWith(fontSize: 11),
+          Container(
+            padding: EdgeInsets.all(context.s(12)),
+            decoration: BoxDecoration(
+              color: AppColors.soft.withValues(alpha: 0.7),
+              borderRadius: BorderRadius.circular(context.s(12)),
+              border: Border.all(color: AppColors.line),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.shield_outlined,
+                  size: context.s(15),
+                  color: AppColors.brass,
+                ),
+                SizedBox(width: context.s(10)),
+                Expanded(
+                  child: FigText(
+                    'Only your selected photo is used. Nothing is shared automatically.',
+                    style: AppText.caption2.copyWith(fontSize: 10.5),
+                    color: AppColors.muted,
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -417,7 +656,10 @@ class _VisualiseAiPageState extends State<VisualiseAiPage> {
     return RakPage(
       title: title,
       subtitle: subtitle,
-      titleStyle: AppText.screenTitle.copyWith(fontSize: 18),
+      titleStyle: AppText.title.copyWith(
+        fontSize: 16.5,
+        fontWeight: FontWeight.w700,
+      ),
       onBack: () => context.pop(),
       bottomBar: _CaptionBar(
         label: barLabel,
@@ -758,36 +1000,67 @@ class _ExperienceButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final background = primary ? AppColors.buttonPrimary : AppColors.soft;
+    final background = primary ? AppColors.ink : AppColors.surface;
     final foreground = primary ? AppColors.onPrimary : AppColors.ink;
+    final badgeBg =
+        primary ? Colors.white.withValues(alpha: 0.14) : AppColors.soft;
     return Material(
       color: background,
-      borderRadius: BorderRadius.circular(context.s(AppRadii.button)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(context.s(14)),
+        side: primary
+            ? BorderSide.none
+            : const BorderSide(color: AppColors.line),
+      ),
       child: InkWell(
         onTap: onPressed,
-        borderRadius: BorderRadius.circular(context.s(AppRadii.button)),
-        child: SizedBox(
-          height: context.s(52),
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(context.s(16), 0, context.s(8), 0),
-            child: Row(
-              children: [
-                SvgPicture.asset(
-                  icon,
-                  width: context.s(24),
-                  height: context.s(24),
+        borderRadius: BorderRadius.circular(context.s(14)),
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: context.s(14),
+            vertical: context.s(12),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: context.s(36),
+                height: context.s(36),
+                decoration: BoxDecoration(
+                  color: badgeBg,
+                  borderRadius: BorderRadius.circular(context.s(10)),
                 ),
-                Expanded(
-                  child: Text(
-                    label,
-                    textAlign: TextAlign.center,
-                    style: AppText.label
-                        .fig(context)
-                        .copyWith(color: foreground),
+                alignment: Alignment.center,
+                child: SvgPicture.asset(
+                  icon,
+                  width: context.s(20),
+                  height: context.s(20),
+                  colorFilter: primary
+                      ? const ColorFilter.mode(
+                          AppColors.white,
+                          BlendMode.srcIn,
+                        )
+                      : null,
+                ),
+              ),
+              SizedBox(width: context.s(12)),
+              Expanded(
+                child: Text(
+                  label,
+                  style: AppText.caption.copyWith(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: foreground,
                   ),
                 ),
-              ],
-            ),
+              ),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: context.s(18),
+                color: primary
+                    ? Colors.white.withValues(alpha: 0.75)
+                    : AppColors.subtle,
+              ),
+            ],
           ),
         ),
       ),
@@ -810,19 +1083,31 @@ class _CaptionBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.surface,
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        border: Border(top: BorderSide(color: AppColors.line)),
+      ),
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: EdgeInsets.all(context.s(16)),
+          padding: EdgeInsets.fromLTRB(
+            context.s(20),
+            context.s(12),
+            context.s(20),
+            context.s(10),
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               RakButton(label: label, style: style, onPressed: onPressed),
-              SizedBox(height: context.s(8)),
-              FigText(caption, style: AppText.caption),
+              SizedBox(height: context.s(6)),
+              FigText(
+                caption,
+                style: AppText.caption2.copyWith(fontSize: 10.5),
+                color: AppColors.subtle,
+              ),
             ],
           ),
         ),

@@ -45,11 +45,12 @@ class OrderTrackingCubit extends Cubit<OrderTrackingState> {
     );
   }
 
-  Future<void> advance(String status) async {
+  Future<void> advance(String status, {String? reason}) async {
     final result = await _updateShopOrderStatus(
       accountId: accountId,
       orderId: orderId,
       status: status,
+      reason: reason,
     );
     result.fold(
       onSuccess: (order) => emit(OrderTrackingLoaded(order)),

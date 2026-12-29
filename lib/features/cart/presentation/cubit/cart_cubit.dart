@@ -37,6 +37,7 @@ class CartCubit extends Cubit<CartState> {
     required GetCart getCart,
     required UpdateCartLineQuantity updateCartLineQuantity,
     required ShopBranchRepository shopBranchRepository,
+    Stream<ShoppingCart>? cartChanges,
     GetProduct? getProduct,
   }) : _getCart = getCart,
        _updateCartLineQuantity = updateCartLineQuantity,
@@ -46,6 +47,9 @@ class CartCubit extends Cubit<CartState> {
     _branchSub = _shopBranchRepository.watchSelected().skip(1).listen((_) {
       unawaited(_reapplyAvailability());
     });
+    _cartSub = cartChanges?.listen((cart) {
+      if (!isClosed) unawaited(_emitCart(cart));
+    });
   }
 
   final GetCart _getCart;
@@ -53,6 +57,7 @@ class CartCubit extends Cubit<CartState> {
   final ShopBranchRepository _shopBranchRepository;
   final GetProduct? _getProduct;
   late final StreamSubscription<ShopBranch> _branchSub;
+  StreamSubscription<ShoppingCart>? _cartSub;
   ShoppingCart? _rawCart;
   bool _isLoading = false;
 
@@ -143,6 +148,7 @@ class CartCubit extends Cubit<CartState> {
   @override
   Future<void> close() {
     _branchSub.cancel();
+    _cartSub?.cancel();
     return super.close();
   }
 }

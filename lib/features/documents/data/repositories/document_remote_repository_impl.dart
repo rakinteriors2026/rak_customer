@@ -35,7 +35,7 @@ class DocumentRemoteRepositoryImpl implements DocumentRepository {
               id: JsonParsers.str(doc['id']),
               projectId: JsonParsers.str(doc['projectId'], projectId),
               type: JsonParsers.str(doc['type'], 'document'),
-              title: JsonParsers.str(doc['title']),
+              title: JsonParsers.nullableStr(doc['title']) ?? 'Document',
               assetId: JsonParsers.str(doc['assetId']),
               createdAt: JsonParsers.dateTime(doc['createdAt']),
             ),

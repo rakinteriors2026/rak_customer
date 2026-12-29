@@ -11,6 +11,7 @@ class UpdateShopOrderStatus {
     required String accountId,
     required String orderId,
     required String status,
+    String? reason,
   }) {
     if (accountId.trim().isEmpty) {
       return Future.value(const Err(UnauthorizedFailure()));
@@ -24,6 +25,7 @@ class UpdateShopOrderStatus {
       accountId: accountId,
       orderId: orderId,
       status: status,
+      reason: reason,
     );
   }
 }

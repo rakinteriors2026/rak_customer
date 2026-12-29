@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:rak_customer/core/theme/app_colors.dart';
 
 class RakProgressBar extends StatelessWidget {
-  const RakProgressBar({super.key, required this.value, this.height = 6});
+  const RakProgressBar({super.key, required this.value, this.height = 8});
 
   final double value;
   final double height;
@@ -19,8 +19,8 @@ class RakProgressBar extends StatelessWidget {
           return LinearProgressIndicator(
             value: animated,
             minHeight: height,
-            backgroundColor: AppColors.line,
-            color: AppColors.accent,
+            backgroundColor: AppColors.soft,
+            color: AppColors.brass,
           );
         },
       ),

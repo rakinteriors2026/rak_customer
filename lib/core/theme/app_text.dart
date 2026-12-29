@@ -47,22 +47,22 @@ class AppText {
     color: AppColors.ink,
   );
 
-  /// Headline. 14 / 18, semibold.
+  /// Headline. 14 / 20, semibold.
   static const label = TextStyle(
     fontFamily: _family,
     fontSize: 14,
     fontWeight: FontWeight.w600,
-    height: 18 / 14,
+    height: 20 / 14,
     letterSpacing: 0,
     color: AppColors.ink,
   );
 
-  /// Body. 14 / 18.
+  /// Body. 14 / 21.
   static const body = TextStyle(
     fontFamily: _family,
     fontSize: 14,
     fontWeight: FontWeight.w400,
-    height: 18 / 14,
+    height: 21 / 14,
     letterSpacing: 0,
     color: AppColors.ink,
   );
@@ -70,22 +70,22 @@ class AppText {
   /// Body. Same reading size as [body].
   static const bodyLarge = body;
 
-  /// Caption 1. 12 / 16.
+  /// Caption 1. 12 / 17.
   static const caption = TextStyle(
     fontFamily: _family,
     fontSize: 12,
     fontWeight: FontWeight.w400,
-    height: 16 / 12,
+    height: 17 / 12,
     letterSpacing: 0,
     color: AppColors.muted,
   );
 
-  /// Caption 2. 11 / 14.
+  /// Caption 2. 11 / 15.
   static const caption2 = TextStyle(
     fontFamily: _family,
     fontSize: 11,
     fontWeight: FontWeight.w400,
-    height: 14 / 11,
+    height: 15 / 11,
     letterSpacing: 0,
     color: AppColors.muted,
   );

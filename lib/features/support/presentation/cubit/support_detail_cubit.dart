@@ -48,15 +48,27 @@ class SupportDetailCubit extends Cubit<SupportDetailState> {
     );
   }
 
-  Future<void> mark(String status) async {
+  Future<String?> mark(String status) async {
     final result = await _updateSupportStatus(
       accountId: accountId,
       queryId: queryId,
       status: status,
     );
-    result.fold(
-      onSuccess: (query) => emit(SupportDetailLoaded(query)),
-      onFailure: (failure) => emit(SupportDetailError(failure.message)),
+    return result.fold(
+      onSuccess: (updated) async {
+        final refreshed = await _getSupportQuery(
+          accountId: accountId,
+          queryId: queryId,
+        );
+        if (!isClosed) {
+          refreshed.fold(
+            onSuccess: (query) => emit(SupportDetailLoaded(query)),
+            onFailure: (_) => emit(SupportDetailLoaded(updated)),
+          );
+        }
+        return null;
+      },
+      onFailure: (failure) => failure.message,
     );
   }
 }

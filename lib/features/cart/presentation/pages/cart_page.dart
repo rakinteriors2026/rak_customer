@@ -104,9 +104,10 @@ class _CartView extends StatelessWidget {
               subtitle: empty
                   ? 'Find a piece you will love.'
                   : '${branch.name} · ${branch.area}',
-              titleStyle: empty
-                  ? AppText.screenTitle.copyWith(fontSize: 18)
-                  : null,
+              titleStyle: AppText.title.copyWith(
+                fontSize: 16.5,
+                fontWeight: FontWeight.w700,
+              ),
               onBack: () =>
                   context.canPop() ? context.pop() : context.go('/shop'),
               child: switch (state) {
@@ -118,15 +119,34 @@ class _CartView extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
+                        Container(
+                          width: context.s(56),
+                          height: context.s(56),
+                          decoration: const BoxDecoration(
+                            color: AppColors.soft,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            CupertinoIcons.bag,
+                            size: context.s(24),
+                            color: AppColors.brass,
+                          ),
+                        ),
+                        SizedBox(height: context.s(14)),
                         FigText(
                           'Nothing in your cart yet',
-                          style: AppText.screenTitle.copyWith(fontSize: 17),
+                          style: AppText.label.copyWith(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.ink,
+                          ),
+                          color: AppColors.ink,
                           textAlign: TextAlign.center,
                         ),
-                        SizedBox(height: context.s(12)),
+                        SizedBox(height: context.s(6)),
                         FigText(
                           'Explore furniture and home accents, or revisit your saved products.',
-                          style: AppText.body,
+                          style: AppText.caption.copyWith(fontSize: 12),
                           color: AppColors.muted,
                           textAlign: TextAlign.center,
                         ),
@@ -162,9 +182,16 @@ class _CartView extends StatelessWidget {
   }
 }
 
+Money _delivery(ShoppingCart cart) {
+  return Money(
+    minorUnits: cart.deliveryMinor ?? AppLayout.deliveryMinor,
+    currency: cart.currency,
+  );
+}
+
 Money _payable(ShoppingCart cart) {
   return Money(
-    minorUnits: cart.totalMinor + AppLayout.deliveryMinor,
+    minorUnits: cart.totalMinor + (cart.deliveryMinor ?? AppLayout.deliveryMinor),
     currency: cart.currency,
   );
 }
@@ -180,10 +207,7 @@ class _CartBody extends StatelessWidget {
       minorUnits: cart.totalMinor,
       currency: cart.currency,
     );
-    final delivery = Money(
-      minorUnits: AppLayout.deliveryMinor,
-      currency: cart.currency,
-    );
+    final delivery = _delivery(cart);
     final total = _payable(cart);
     final note = cart.hasUnavailableLine
         ? 'One piece is not available at this branch.'
@@ -196,34 +220,90 @@ class _CartBody extends StatelessWidget {
       padding: context.figPagePadding,
       children: [
         if (note != null) ...[
-          FigText(note, style: AppText.caption),
-          SizedBox(height: context.s(8)),
-        ],
-        for (var i = 0; i < cart.lines.length; i++) ...[
-          if (i > 0) const Divider(height: 1, color: AppColors.line),
-          _CartLine(line: cart.lines[i], accountId: accountId),
-        ],
-        const Divider(height: 1, color: AppColors.line),
-        _MoneyLine(label: 'Subtotal', amount: subtotal),
-        _MoneyLine(label: 'Delivery', amount: delivery),
-        SizedBox(height: context.s(8)),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            const Expanded(child: FigText('Total', style: AppText.label)),
-            FigText(
-              MoneyFormatter.format(total),
-              style: AppText.screenTitle.copyWith(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-              ),
+          Container(
+            padding: EdgeInsets.symmetric(
+              horizontal: context.s(12),
+              vertical: context.s(10),
             ),
-          ],
+            decoration: BoxDecoration(
+              color: AppColors.soft,
+              borderRadius: BorderRadius.circular(context.s(12)),
+              border: Border.all(color: AppColors.line),
+            ),
+            child: FigText(
+              note,
+              style: AppText.caption2.copyWith(fontSize: 11.5),
+              color: AppColors.ink,
+            ),
+          ),
+          SizedBox(height: context.s(14)),
+        ],
+        Container(
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(context.s(16)),
+            border: Border.all(color: AppColors.line),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              for (var i = 0; i < cart.lines.length; i++) ...[
+                if (i > 0) const Divider(height: 1, color: AppColors.line),
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: context.s(14)),
+                  child: _CartLine(line: cart.lines[i], accountId: accountId),
+                ),
+              ],
+            ],
+          ),
         ),
-        SizedBox(height: context.s(4)),
-        const FigText(
-          'Taxes included. Delivery is confirmed at checkout.',
-          style: AppText.caption,
+        SizedBox(height: context.s(16)),
+        Container(
+          padding: EdgeInsets.all(context.s(16)),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(context.s(16)),
+            border: Border.all(color: AppColors.line),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _MoneyLine(label: 'Subtotal', amount: subtotal),
+              _MoneyLine(label: 'Delivery', amount: delivery),
+              const Divider(height: 18, color: AppColors.line),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(
+                    child: FigText(
+                      'Total',
+                      style: AppText.caption.copyWith(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.ink,
+                      ),
+                      color: AppColors.ink,
+                    ),
+                  ),
+                  FigText(
+                    MoneyFormatter.format(total),
+                    style: AppText.label.copyWith(
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.success,
+                    ),
+                    color: AppColors.success,
+                  ),
+                ],
+              ),
+              SizedBox(height: context.s(6)),
+              FigText(
+                'Taxes included. Delivery is confirmed at checkout.',
+                style: AppText.caption2.copyWith(fontSize: 10.5),
+                color: AppColors.muted,
+              ),
+            ],
+          ),
         ),
         SizedBox(height: context.s(20)),
         RakButton(
@@ -254,11 +334,25 @@ class _MoneyLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.symmetric(vertical: context.s(10)),
+      padding: EdgeInsets.symmetric(vertical: context.s(7)),
       child: Row(
         children: [
-          Expanded(child: FigText(label, style: AppText.caption)),
-          FigText(MoneyFormatter.format(amount), style: AppText.label),
+          Expanded(
+            child: FigText(
+              label,
+              style: AppText.caption2.copyWith(fontSize: 12),
+              color: AppColors.muted,
+            ),
+          ),
+          FigText(
+            MoneyFormatter.format(amount),
+            style: AppText.caption.copyWith(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              color: AppColors.ink,
+            ),
+            color: AppColors.ink,
+          ),
         ],
       ),
     );
@@ -273,8 +367,7 @@ class _CartLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final thumb = context.s(72);
-    final asset = ProductArtwork.assetFor(line.imageHint);
+    final thumb = context.s(66);
     final price = MoneyFormatter.format(
       Money(minorUnits: line.unitPriceMinor, currency: line.currency),
     );
@@ -284,30 +377,25 @@ class _CartLine extends StatelessWidget {
         ? 'Price changed'
         : line.fulfilmentNote;
     return Padding(
-      padding: EdgeInsets.symmetric(vertical: context.s(16)),
+      padding: EdgeInsets.symmetric(vertical: context.s(14)),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           ClipRRect(
-            borderRadius: BorderRadius.circular(context.s(8)),
+            borderRadius: BorderRadius.circular(context.s(10)),
             child: ColoredBox(
-              color: AppColors.sand,
+              color: AppColors.soft,
               child: SizedBox(
                 width: thumb,
                 height: thumb,
-                child: Padding(
-                  padding: EdgeInsets.all(context.s(8)),
-                  child: Image.asset(
-                    asset,
-                    fit: BoxFit.contain,
-                    errorBuilder: (context, error, stackTrace) =>
-                        const SizedBox.shrink(),
-                  ),
+                child: ProductArtwork(
+                  imageHint: line.imageHint,
+                  fit: BoxFit.cover,
                 ),
               ),
             ),
           ),
-          SizedBox(width: context.s(14)),
+          SizedBox(width: context.s(12)),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -316,39 +404,77 @@ class _CartLine extends StatelessWidget {
                   line.name,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: AppText.label,
+                  style: AppText.caption.copyWith(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.ink,
+                  ),
+                  color: AppColors.ink,
                 ),
                 SizedBox(height: context.s(2)),
-                FigText(price, style: AppText.label),
+                FigText(
+                  price,
+                  style: AppText.caption.copyWith(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.success,
+                  ),
+                  color: AppColors.success,
+                ),
                 if (status != null) ...[
                   SizedBox(height: context.s(2)),
-                  FigText(status, style: AppText.caption),
+                  FigText(
+                    status,
+                    style: AppText.caption2.copyWith(fontSize: 10.5),
+                    color: AppColors.muted,
+                  ),
                 ],
                 SizedBox(height: context.s(8)),
                 Row(
                   children: [
-                    _StepButton(
-                      icon: CupertinoIcons.minus,
-                      onPressed: () => context.read<CartCubit>().setQuantity(
-                        lineId: line.id,
-                        quantity: line.quantity - 1,
-                        accountId: accountId,
+                    Container(
+                      decoration: BoxDecoration(
+                        color: AppColors.canvas,
+                        borderRadius: BorderRadius.circular(context.s(10)),
+                        border: Border.all(color: AppColors.line),
                       ),
-                    ),
-                    SizedBox(
-                      width: context.s(28),
-                      child: FigText(
-                        '${line.quantity}',
-                        style: AppText.label,
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                    _StepButton(
-                      icon: CupertinoIcons.plus,
-                      onPressed: () => context.read<CartCubit>().setQuantity(
-                        lineId: line.id,
-                        quantity: line.quantity + 1,
-                        accountId: accountId,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _StepButton(
+                            icon: CupertinoIcons.minus,
+                            onPressed: () => context
+                                .read<CartCubit>()
+                                .setQuantity(
+                                  lineId: line.id,
+                                  quantity: line.quantity - 1,
+                                  accountId: accountId,
+                                ),
+                          ),
+                          SizedBox(
+                            width: context.s(26),
+                            child: FigText(
+                              '${line.quantity}',
+                              style: AppText.caption.copyWith(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.ink,
+                              ),
+                              color: AppColors.ink,
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                          _StepButton(
+                            icon: CupertinoIcons.plus,
+                            onPressed: () => context
+                                .read<CartCubit>()
+                                .setQuantity(
+                                  lineId: line.id,
+                                  quantity: line.quantity + 1,
+                                  accountId: accountId,
+                                ),
+                          ),
+                        ],
                       ),
                     ),
                     const Spacer(),
@@ -359,11 +485,19 @@ class _CartLine extends StatelessWidget {
                         accountId: accountId,
                       ),
                       style: TextButton.styleFrom(
+                        foregroundColor: AppColors.error,
                         padding: EdgeInsets.zero,
                         minimumSize: Size.zero,
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       ),
-                      child: const Text('Remove'),
+                      child: Text(
+                        'Remove',
+                        style: AppText.caption2.copyWith(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.error,
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -384,11 +518,14 @@ class _StepButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return IconButton(
-      onPressed: onPressed,
-      padding: EdgeInsets.zero,
-      constraints: BoxConstraints.tight(Size.square(context.s(28))),
-      icon: Icon(icon, size: context.s(14), color: AppColors.ink),
+    return InkWell(
+      onTap: onPressed,
+      borderRadius: BorderRadius.circular(context.s(8)),
+      child: SizedBox(
+        width: context.s(28),
+        height: context.s(28),
+        child: Icon(icon, size: context.s(13), color: AppColors.ink),
+      ),
     );
   }
 }

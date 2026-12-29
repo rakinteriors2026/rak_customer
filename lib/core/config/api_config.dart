@@ -11,6 +11,11 @@ class ApiConfig {
     defaultValue: true,
   );
 
+  static const String razorpayKeyId = String.fromEnvironment(
+    'RAZORPAY_KEY_ID',
+    defaultValue: '',
+  );
+
   static const Duration connectTimeout = Duration(seconds: 15);
-  static const Duration requestTimeout = Duration(seconds: 25);
+  static const Duration requestTimeout = Duration(seconds: 30);
 }

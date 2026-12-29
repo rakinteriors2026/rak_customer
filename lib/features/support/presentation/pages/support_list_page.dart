@@ -5,21 +5,22 @@ import 'package:go_router/go_router.dart';
 import 'package:rak_customer/core/di/injection.dart';
 import 'package:rak_customer/core/navigation/auth_return.dart';
 import 'package:rak_customer/core/theme/app_colors.dart';
-import 'package:rak_customer/core/theme/app_spacing.dart';
 import 'package:rak_customer/core/theme/app_scale.dart';
+import 'package:rak_customer/core/theme/app_spacing.dart';
 import 'package:rak_customer/core/theme/app_text.dart';
-import 'package:rak_customer/shared/formatters/date_formatter.dart';
-import 'package:rak_customer/shared/widgets/fig_text.dart';
 import 'package:rak_customer/features/support/domain/entities/support_query.dart';
 import 'package:rak_customer/features/support/domain/usecases/create_support_query.dart';
 import 'package:rak_customer/features/support/domain/usecases/get_support_contexts.dart';
 import 'package:rak_customer/features/support/domain/usecases/get_support_queries.dart';
 import 'package:rak_customer/features/support/presentation/cubit/create_query_cubit.dart';
 import 'package:rak_customer/features/support/presentation/cubit/support_list_cubit.dart';
+import 'package:rak_customer/features/support/presentation/widgets/support_ticket_card.dart';
 import 'package:rak_customer/shared/widgets/app_error_state.dart';
 import 'package:rak_customer/shared/widgets/app_loading.dart';
+import 'package:rak_customer/shared/widgets/fig_text.dart';
 import 'package:rak_customer/shared/widgets/rak_button.dart';
 import 'package:rak_customer/shared/widgets/rak_page.dart';
+import 'package:rak_customer/shared/widgets/rak_toast.dart';
 
 class SupportListPage extends StatelessWidget {
   const SupportListPage({
@@ -33,19 +34,16 @@ class SupportListPage extends StatelessWidget {
   final String? initialSubject;
   final String? initialMessage;
 
+  void _back(BuildContext context) =>
+      context.canPop() ? context.pop() : context.go('/account');
+
   @override
   Widget build(BuildContext context) {
     if (accountId == null) {
       return RakPage(
         title: 'How can we help?',
         subtitle: 'Your RAK consultant is here for you.',
-        onBack: () {
-          if (context.canPop()) {
-            context.pop();
-          } else {
-            context.go('/account');
-          }
-        },
+        onBack: () => _back(context),
         child: ListView(
           padding: context.figPagePadding,
           children: [
@@ -83,14 +81,20 @@ class SupportListPage extends StatelessWidget {
       child: _SupportHub(
         initialSubject: initialSubject,
         initialMessage: initialMessage,
+        onBack: () => _back(context),
       ),
     );
   }
 }
 
 class _SupportHub extends StatefulWidget {
-  const _SupportHub({this.initialSubject, this.initialMessage});
+  const _SupportHub({
+    required this.onBack,
+    this.initialSubject,
+    this.initialMessage,
+  });
 
+  final VoidCallback onBack;
   final String? initialSubject;
   final String? initialMessage;
 
@@ -99,15 +103,10 @@ class _SupportHub extends StatefulWidget {
 }
 
 class _SupportHubState extends State<_SupportHub> {
-  late final TextEditingController _subject;
-  late final TextEditingController _message;
-
-  @override
-  void initState() {
-    super.initState();
-    _subject = TextEditingController(text: widget.initialSubject);
-    _message = TextEditingController(text: widget.initialMessage);
-  }
+  late final TextEditingController _subject =
+      TextEditingController(text: widget.initialSubject);
+  late final TextEditingController _message =
+      TextEditingController(text: widget.initialMessage);
 
   @override
   void dispose() {
@@ -121,153 +120,209 @@ class _SupportHubState extends State<_SupportHub> {
     return BlocListener<CreateQueryCubit, CreateQueryState>(
       listener: (context, state) {
         if (state is CreateQuerySuccess) {
-          context.push('/support/${state.query.id}');
+          _subject.clear();
+          _message.clear();
+          context.read<CreateQueryCubit>().resetForm();
+          context.read<SupportListCubit>().load(forceRefresh: true);
+          RakToast.success(context, 'Question sent.');
         }
       },
       child: RakPage(
         title: 'How can we help?',
         subtitle: 'Your RAK consultant is here for you.',
-        onBack: () {
-          if (context.canPop()) {
-            context.pop();
-          } else {
-            context.go('/account');
-          }
-        },
+        titleStyle: AppText.title.copyWith(
+          fontSize: 16.5,
+          fontWeight: FontWeight.w700,
+        ),
+        onBack: widget.onBack,
         child: BlocBuilder<CreateQueryCubit, CreateQueryState>(
-          builder: (context, formState) {
-            return ListView(
-              padding: context.figPagePadding,
-              children: [
-                const FigText('RAK Support', style: AppText.screenTitle),
-                SizedBox(height: context.s(2)),
-                const FigText(
-                  'Your RAK consultant',
-                  style: AppText.caption,
+          builder: (context, formState) => ListView(
+            padding: context.figPagePadding,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: context.s(36),
+                    height: context.s(36),
+                    decoration: BoxDecoration(
+                      color: AppColors.soft,
+                      borderRadius: BorderRadius.circular(context.s(10)),
+                    ),
+                    child: Icon(
+                      CupertinoIcons.chat_bubble_2_fill,
+                      size: context.s(17),
+                      color: AppColors.brass,
+                    ),
+                  ),
+                  SizedBox(width: context.s(12)),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      FigText(
+                        'RAK Support',
+                        style: AppText.label.copyWith(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.ink,
+                        ),
+                        color: AppColors.ink,
+                      ),
+                      FigText(
+                        'Ask your assigned consultant',
+                        style: AppText.caption2.copyWith(fontSize: 11),
+                        color: AppColors.muted,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              SizedBox(height: context.s(14)),
+              Container(
+                padding: EdgeInsets.all(context.s(16)),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(context.s(16)),
+                  border: Border.all(color: AppColors.line),
                 ),
-                SizedBox(height: context.s(20)),
-                const Divider(height: 1, color: AppColors.line),
-                SizedBox(height: context.s(20)),
-                ..._form(context, formState),
-                SizedBox(height: context.s(28)),
-                BlocBuilder<SupportListCubit, SupportListState>(
-                  builder: (context, state) {
-                    if (state is! SupportListLoaded || state.queries.isEmpty) {
-                      return const SizedBox.shrink();
-                    }
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const FigText('Earlier questions', style: AppText.caption),
-                        SizedBox(height: context.s(8)),
-                        const Divider(height: 1, color: AppColors.line),
-                        for (final query in state.queries) ...[
-                          _QuietLink(
-                            title: query.subject,
-                            detail:
-                                '${query.statusLabel} · ${DateFormatter.displayShort(query.createdAt)}',
-                            onTap: () => context.push('/support/${query.id}'),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: _form(context, formState),
+                ),
+              ),
+              SizedBox(height: context.s(24)),
+              BlocBuilder<SupportListCubit, SupportListState>(
+                builder: (context, state) {
+                  if (state is! SupportListLoaded || state.queries.isEmpty) {
+                    return const SizedBox.shrink();
+                  }
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          FigText(
+                            'Earlier questions',
+                            style: AppText.label.copyWith(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.ink,
+                            ),
+                            color: AppColors.ink,
                           ),
-                          const Divider(height: 1, color: AppColors.line),
+                          SizedBox(width: context.s(8)),
+                          Container(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: context.s(8),
+                              vertical: context.s(2),
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.soft,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              '${state.queries.length}',
+                              style: AppText.caption2.copyWith(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.brass,
+                              ),
+                            ),
+                          ),
                         ],
+                      ),
+                      SizedBox(height: context.s(12)),
+                      for (var i = 0; i < state.queries.length; i++) ...[
+                        if (i > 0) SizedBox(height: context.s(12)),
+                        SupportTicketCard(
+                          query: state.queries[i],
+                          onTap: () async {
+                            await context.push('/support/${state.queries[i].id}');
+                            if (context.mounted) {
+                              context.read<SupportListCubit>().load();
+                            }
+                          },
+                        ),
                       ],
-                    );
-                  },
-                ),
-              ],
-            );
-          },
+                    ],
+                  );
+                },
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
   List<Widget> _form(BuildContext context, CreateQueryState state) {
-    if (state is CreateQueryLoading) {
-      return const [AppLoading()];
-    }
+    if (state is CreateQueryLoading) return const [AppLoading()];
     if (state is CreateQueryError) {
-      return [
-        AppErrorState(
-          message: state.message,
-          onRetry: () => context.read<CreateQueryCubit>().load(),
-        ),
-      ];
+      return [AppErrorState(message: state.message, onRetry: () => context.read<CreateQueryCubit>().load())];
     }
     if (state is CreateQueryNoContext) {
-      return const [
-        FigText(
-          'A question needs a project or an order.',
-          style: AppText.body,
-          color: AppColors.muted,
-        ),
-      ];
+      return const [FigText('A question needs a project or an order.', style: AppText.body, color: AppColors.muted)];
     }
     if (state is! CreateQueryReady) return const [];
     final submitting = state.submitting;
     final fieldStyle = AppText.body.fig(context);
     return [
-      const FigText('Related to', style: AppText.caption),
+      FigText(
+        'Related to',
+        style: AppText.caption.copyWith(fontWeight: FontWeight.w500),
+        color: AppColors.ink,
+      ),
       DropdownButtonHideUnderline(
         child: DropdownButton<SupportContextOption>(
           isExpanded: true,
           isDense: true,
           value: state.selected,
-          style: fieldStyle.copyWith(color: AppColors.ink),
+          style: fieldStyle.copyWith(color: AppColors.ink, fontSize: 13),
           icon: Icon(
             CupertinoIcons.chevron_down,
             size: context.s(14),
             color: AppColors.muted,
           ),
-          items: [
-            for (final option in state.contexts.options)
-              DropdownMenuItem(
-                value: option,
-                child: Text(option.label),
-              ),
-          ],
-          onChanged: submitting
-              ? null
-              : (option) {
-                  if (option != null) {
-                    context.read<CreateQueryCubit>().select(option);
-                  }
-                },
+          items: [for (final option in state.contexts.options) DropdownMenuItem(value: option, child: Text(option.label))],
+          onChanged: submitting ? null : (o) => o == null ? null : context.read<CreateQueryCubit>().select(o),
         ),
       ),
       const Divider(height: 1, color: AppColors.line),
       SizedBox(height: context.s(18)),
-      const FigText('Subject', style: AppText.caption),
+      FigText(
+        'Subject',
+        style: AppText.caption.copyWith(fontWeight: FontWeight.w500),
+        color: AppColors.ink,
+      ),
       TextField(
         controller: _subject,
         enabled: !submitting,
-        style: fieldStyle,
+        style: fieldStyle.copyWith(fontSize: 13),
         cursorColor: AppColors.ink,
-        decoration: _line(context, hint: 'Kitchen installation'),
+        decoration: supportLineDecoration(context, hint: 'Kitchen installation'),
       ),
       SizedBox(height: context.s(18)),
-      const FigText('Question', style: AppText.caption),
+      FigText(
+        'Question',
+        style: AppText.caption.copyWith(fontWeight: FontWeight.w500),
+        color: AppColors.ink,
+      ),
       TextField(
         controller: _message,
         enabled: !submitting,
         minLines: 2,
         maxLines: 5,
-        style: fieldStyle,
+        style: fieldStyle.copyWith(fontSize: 13),
         cursorColor: AppColors.ink,
-        decoration: _line(
+        decoration: supportLineDecoration(
           context,
           hint: 'When will the countertop installation begin?',
         ),
       ),
       if (state.errorMessage != null) ...[
         SizedBox(height: context.s(12)),
-        FigText(
-          state.errorMessage!,
-          style: AppText.caption,
-          color: AppColors.error,
-        ),
+        FigText(state.errorMessage!, style: AppText.caption, color: AppColors.error),
       ],
-      SizedBox(height: context.s(24)),
+      SizedBox(height: context.s(22)),
       RakButton(
         label: submitting ? 'Sending…' : 'Send question',
         loading: submitting,
@@ -279,66 +334,5 @@ class _SupportHubState extends State<_SupportHub> {
               ),
       ),
     ];
-  }
-}
-
-InputDecoration _line(BuildContext context, {required String hint}) {
-  const idle = UnderlineInputBorder(
-    borderSide: BorderSide(color: AppColors.line),
-  );
-  const focus = UnderlineInputBorder(
-    borderSide: BorderSide(color: AppColors.ink),
-  );
-  return InputDecoration(
-    filled: false,
-    isDense: true,
-    hintText: hint,
-    hintStyle: AppText.body.fig(context).copyWith(color: AppColors.muted),
-    contentPadding: EdgeInsets.symmetric(vertical: context.s(12)),
-    border: idle,
-    enabledBorder: idle,
-    focusedBorder: focus,
-    disabledBorder: idle,
-  );
-}
-
-class _QuietLink extends StatelessWidget {
-  const _QuietLink({
-    required this.title,
-    required this.detail,
-    required this.onTap,
-  });
-
-  final String title;
-  final String detail;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: EdgeInsets.symmetric(vertical: context.s(16)),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  FigText(title, style: AppText.label),
-                  SizedBox(height: context.s(2)),
-                  FigText(detail, style: AppText.caption),
-                ],
-              ),
-            ),
-            Icon(
-              CupertinoIcons.chevron_right,
-              size: context.s(14),
-              color: AppColors.muted,
-            ),
-          ],
-        ),
-      ),
-    );
   }
 }

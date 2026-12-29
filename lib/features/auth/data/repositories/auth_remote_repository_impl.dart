@@ -185,6 +185,30 @@ class AuthRemoteRepositoryImpl implements AuthRepository {
   }
 
   @override
+  Future<Result<Account>> updateProfile({
+    String? displayName,
+    String? email,
+  }) async {
+    try {
+      final body = <String, dynamic>{
+        if (displayName != null) 'displayName': displayName.trim(),
+        if (email != null) 'email': email.trim(),
+      };
+      final raw = await _api.post(
+        'update-profile',
+        auth: ApiAuthMode.required,
+        body: body,
+      );
+      final account = _parseAccount(raw as Map<String, dynamic>);
+      return Success(account);
+    } on Failure catch (failure) {
+      return Err(failure);
+    } catch (_) {
+      return const Err(UnknownFailure());
+    }
+  }
+
+  @override
   Future<Result<void>> deleteAccount({
     required String challengeId,
     required String code,
@@ -234,12 +258,15 @@ class AuthRemoteRepositoryImpl implements AuthRepository {
         userName ??
         fallbackPhone;
     final admissionId = JsonParsers.nullableStr(accountMap?['admissionId']) ??
+        JsonParsers.nullableStr(data['admissionId']) ??
         JsonParsers.nullableStr(data['admission_id']) ??
         JsonParsers.nullableStr(details?['admission_id']);
     final enquiryRefNo = JsonParsers.nullableStr(accountMap?['enquiryRefNo']) ??
+        JsonParsers.nullableStr(data['enquiryRefNo']) ??
         JsonParsers.nullableStr(data['enquiry_ref_no']) ??
         JsonParsers.nullableStr(details?['enquiry_ref_no']);
     final projectStatus = JsonParsers.nullableStr(accountMap?['projectStatus']) ??
+        JsonParsers.nullableStr(data['projectStatus']) ??
         JsonParsers.nullableStr(details?['project_status']);
     final email = JsonParsers.nullableStr(accountMap?['email']) ??
         JsonParsers.nullableStr(data['email']) ??

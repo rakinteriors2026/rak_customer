@@ -137,10 +137,11 @@ class ApiClient {
     if (response.statusCode == 401 &&
         allowRefresh &&
         auth != ApiAuthMode.none &&
+        key != 'auth-refresh' &&
         key != 'refresh-token' &&
         stored != null &&
         stored.accessToken.isNotEmpty) {
-      final refreshed = await _refreshToken();
+      final refreshed = await refreshSession();
       if (refreshed) {
         return _send(
           method: method,
@@ -184,7 +185,9 @@ class ApiClient {
     }
   }
 
-  Future<bool> _refreshToken() {
+  /// Triggers a single-flight token refresh using the stored refresh token.
+  /// Returns `true` if new rotated tokens were saved successfully.
+  Future<bool> refreshSession() {
     final active = _refreshInFlight;
     if (active != null) return active;
 
@@ -200,28 +203,44 @@ class ApiClient {
   Future<bool> _performRefresh() async {
     try {
       final stored = await _sessionStorage.readSession();
-      if (stored == null || stored.accessToken.isEmpty) return false;
+      if (stored == null || stored.refreshToken.isEmpty) return false;
 
-      final uri = _buildUri('refresh-token', const {});
+      final uri = _buildUri('auth-refresh', const {});
       final response = await _execute(
         method: 'POST',
         uri: uri,
-        token: stored.accessToken,
-        body: const {'key': 'refresh-token'},
+        body: {
+          'key': 'auth-refresh',
+          'refreshToken': stored.refreshToken,
+        },
       );
       if (response.statusCode < 200 || response.statusCode >= 300) {
         return false;
       }
       final decoded = jsonDecode(response.body);
       if (decoded is! Map<String, dynamic>) return false;
-      final newToken = decoded['token'] as String?;
-      if (newToken == null || newToken.isEmpty) return false;
+      final sessionMap = decoded['session'] as Map<String, dynamic>?;
+      final newAccess = (decoded['accessToken'] ??
+              decoded['token'] ??
+              sessionMap?['accessToken'] ??
+              sessionMap?['token'])
+          as String?;
+      final newRefresh = (decoded['refreshToken'] ??
+              sessionMap?['refreshToken'] ??
+              newAccess)
+          as String?;
+      if (newAccess == null ||
+          newAccess.isEmpty ||
+          newRefresh == null ||
+          newRefresh.isEmpty) {
+        return false;
+      }
 
       await _sessionStorage.saveSession(
         StoredSession(
           accountId: stored.accountId,
-          accessToken: newToken,
-          refreshToken: newToken,
+          accessToken: newAccess,
+          refreshToken: newRefresh,
         ),
       );
       return true;

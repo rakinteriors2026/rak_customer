@@ -31,14 +31,35 @@ class AccountLinkSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (heading != null) ...[
-          FigText(heading!, style: AppText.caption),
-          SizedBox(height: context.s(8)),
+          Padding(
+            padding: EdgeInsets.only(left: context.s(2), bottom: context.s(8)),
+            child: FigText(
+              heading!,
+              style: AppText.caption2.copyWith(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: AppColors.muted,
+              ),
+              color: AppColors.muted,
+            ),
+          ),
         ],
-        const Divider(height: 1, color: AppColors.line),
-        for (final item in items) ...[
-          AccountQuietLink(item: item),
-          const Divider(height: 1, color: AppColors.line),
-        ],
+        Material(
+          color: AppColors.surface,
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(context.s(16)),
+            side: const BorderSide(color: AppColors.line),
+          ),
+          child: Column(
+            children: [
+              for (var i = 0; i < items.length; i++) ...[
+                if (i > 0) const Divider(height: 1, color: AppColors.line),
+                AccountQuietLink(item: items[i]),
+              ],
+            ],
+          ),
+        ),
       ],
     );
   }
@@ -54,31 +75,52 @@ class AccountQuietLink extends StatelessWidget {
     return InkWell(
       onTap: item.onTap,
       child: Padding(
-        padding: EdgeInsets.symmetric(vertical: context.s(16)),
+        padding: EdgeInsets.symmetric(
+          horizontal: context.s(14),
+          vertical: context.s(13),
+        ),
         child: Row(
           children: [
-            Icon(item.icon, size: context.s(18), color: AppColors.ink),
-            SizedBox(width: context.s(14)),
+            Container(
+              width: context.s(32),
+              height: context.s(32),
+              decoration: BoxDecoration(
+                color: AppColors.soft,
+                borderRadius: BorderRadius.circular(context.s(9)),
+              ),
+              child: Icon(
+                item.icon,
+                size: context.s(16),
+                color: AppColors.brass,
+              ),
+            ),
+            SizedBox(width: context.s(12)),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   FigText(
                     item.title,
-                    style: AppText.label.copyWith(fontSize: 13),
+                    style: AppText.caption.copyWith(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.ink,
+                    ),
+                    color: AppColors.ink,
                   ),
-                  SizedBox(height: context.s(2)),
+                  SizedBox(height: context.s(1.5)),
                   FigText(
                     item.detail,
-                    style: AppText.caption.copyWith(fontSize: 11.5),
+                    style: AppText.caption2.copyWith(fontSize: 10.5),
+                    color: AppColors.muted,
                   ),
                 ],
               ),
             ),
             Icon(
               CupertinoIcons.chevron_right,
-              size: context.s(14),
-              color: AppColors.muted,
+              size: context.s(13),
+              color: AppColors.subtle,
             ),
           ],
         ),
@@ -107,15 +149,29 @@ class AccountTextAction extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: EdgeInsets.symmetric(vertical: context.s(14)),
+        padding: EdgeInsets.symmetric(
+          horizontal: context.s(14),
+          vertical: context.s(13),
+        ),
         child: Row(
           children: [
-            Icon(icon, size: context.s(18), color: ink),
-            SizedBox(width: context.s(14)),
-            FigText(
-              label,
-              style: AppText.label.copyWith(fontSize: 13),
-              color: ink,
+            Icon(icon, size: context.s(16), color: ink),
+            SizedBox(width: context.s(12)),
+            Expanded(
+              child: FigText(
+                label,
+                style: AppText.caption.copyWith(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: ink,
+                ),
+                color: ink,
+              ),
+            ),
+            Icon(
+              CupertinoIcons.chevron_right,
+              size: context.s(13),
+              color: AppColors.subtle,
             ),
           ],
         ),

@@ -61,9 +61,14 @@ class EnquiryRemoteRepositoryImpl implements EnquiryRepository, SessionScoped {
   }
 
   @override
-  Future<Result<ProductEnquiry>> getEnquiry(String enquiryId) {
-    final cached = _detailCache[enquiryId];
-    if (cached != null) return Future.value(Success(cached));
+  Future<Result<ProductEnquiry>> getEnquiry(
+    String enquiryId, {
+    bool forceRefresh = false,
+  }) {
+    if (!forceRefresh) {
+      final cached = _detailCache[enquiryId];
+      if (cached != null) return Future.value(Success(cached));
+    }
     return _detailInFlight.putIfAbsent(enquiryId, () async {
       try {
         final raw = await _api.get(
@@ -85,10 +90,15 @@ class EnquiryRemoteRepositoryImpl implements EnquiryRepository, SessionScoped {
   }
 
   @override
-  Future<Result<List<ProductEnquiry>>> listEnquiries({String? accountId}) {
+  Future<Result<List<ProductEnquiry>>> listEnquiries({
+    String? accountId,
+    bool forceRefresh = false,
+  }) {
     final key = accountId ?? '';
-    final cached = _listCache[key];
-    if (cached != null) return Future.value(Success(cached));
+    if (!forceRefresh) {
+      final cached = _listCache[key];
+      if (cached != null) return Future.value(Success(cached));
+    }
     return _listInFlight.putIfAbsent(key, () async {
       try {
         final raw = await _api.get(

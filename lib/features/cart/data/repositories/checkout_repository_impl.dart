@@ -2,6 +2,7 @@ import 'package:rak_customer/core/domain/failures/failure.dart';
 import 'package:rak_customer/core/domain/result.dart';
 import 'package:rak_customer/features/cart/data/datasources/checkout_local_datasource.dart';
 import 'package:rak_customer/features/cart/domain/entities/delivery_address.dart';
+import 'package:rak_customer/features/cart/domain/entities/razorpay_order.dart';
 import 'package:rak_customer/features/cart/domain/entities/shop_order.dart';
 import 'package:rak_customer/features/cart/domain/repositories/checkout_repository.dart';
 
@@ -59,6 +60,29 @@ class CheckoutRepositoryImpl implements CheckoutRepository {
   }
 
   @override
+  Future<Result<RazorpayOrder>> createRazorpayOrder({
+    required String accountId,
+  }) async {
+    return const Success(
+      RazorpayOrder(
+        orderId: 'order_local_demo',
+        amountMinor: 0,
+        currency: 'INR',
+      ),
+    );
+  }
+
+  @override
+  Future<Result<ShopOrder>> verifyRazorpayPayment({
+    required String accountId,
+    required String razorpayPaymentId,
+    required String razorpayOrderId,
+    required String razorpaySignature,
+  }) {
+    return placeOrder(accountId: accountId);
+  }
+
+  @override
   Future<Result<ShopOrder>> getOrder({
     required String accountId,
     required String orderId,
@@ -79,6 +103,7 @@ class CheckoutRepositoryImpl implements CheckoutRepository {
     required String accountId,
     required String orderId,
     required String status,
+    String? reason,
   }) async {
     try {
       return Success(

@@ -30,7 +30,10 @@ class EnquiryRepositoryImpl implements EnquiryRepository {
   }
 
   @override
-  Future<Result<ProductEnquiry>> getEnquiry(String enquiryId) async {
+  Future<Result<ProductEnquiry>> getEnquiry(
+    String enquiryId, {
+    bool forceRefresh = false,
+  }) async {
     try {
       return Success(await _datasource.getById(enquiryId));
     } on Failure catch (failure) {
@@ -43,6 +46,7 @@ class EnquiryRepositoryImpl implements EnquiryRepository {
   @override
   Future<Result<List<ProductEnquiry>>> listEnquiries({
     String? accountId,
+    bool forceRefresh = false,
   }) async {
     try {
       return Success(await _datasource.list(accountId: accountId));

@@ -1,23 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:pinput/pinput.dart';
 import 'package:rak_customer/core/di/injection.dart';
-import 'package:rak_customer/core/navigation/auth_return.dart';
 import 'package:rak_customer/core/domain/clock.dart';
 import 'package:rak_customer/core/domain/entities/otp_challenge.dart';
+import 'package:rak_customer/core/navigation/auth_return.dart';
 import 'package:rak_customer/core/theme/app_colors.dart';
-import 'package:rak_customer/core/theme/app_spacing.dart';
 import 'package:rak_customer/core/theme/app_scale.dart';
+import 'package:rak_customer/core/theme/app_text.dart';
 import 'package:rak_customer/features/auth/domain/usecases/request_otp.dart';
 import 'package:rak_customer/features/auth/domain/usecases/verify_otp.dart';
 import 'package:rak_customer/features/auth/presentation/cubit/otp_entry_cubit.dart';
 import 'package:rak_customer/features/auth/presentation/cubit/session_cubit.dart';
-import 'package:rak_customer/shared/formatters/otp_formatter.dart';
 import 'package:rak_customer/shared/formatters/phone_formatter.dart';
 import 'package:rak_customer/shared/widgets/rak_button.dart';
 import 'package:rak_customer/shared/widgets/rak_page.dart';
-import 'package:rak_customer/shared/widgets/rak_status_banner.dart';
-import 'package:rak_customer/shared/widgets/rak_text_field.dart';
 import 'package:rak_customer/shared/widgets/rak_toast.dart';
 
 class OtpEntryPage extends StatelessWidget {
@@ -63,14 +61,26 @@ class _OtpEntryViewState extends State<_OtpEntryView> {
     return 'Resend code in $mm:$ss';
   }
 
+  PinTheme _pinTheme(BuildContext context, {Color? borderColor, Color? fill}) {
+    return PinTheme(
+      width: context.s(46),
+      height: context.s(50),
+      textStyle: AppText.title.copyWith(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.ink),
+      decoration: BoxDecoration(
+        color: fill ?? AppColors.canvas,
+        borderRadius: BorderRadius.circular(context.s(12)),
+        border: Border.all(color: borderColor ?? AppColors.line),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<OtpEntryCubit, OtpEntryState>(
       listenWhen: (previous, current) {
         if (current is OtpEntrySuccess) return true;
         if (current is OtpEntryReady && current.error != null) {
-          final prevErr = previous is OtpEntryReady ? previous.error : null;
-          return prevErr != current.error;
+          return (previous is OtpEntryReady ? previous.error : null) != current.error;
         }
         return false;
       },
@@ -95,85 +105,118 @@ class _OtpEntryViewState extends State<_OtpEntryView> {
       },
       builder: (context, state) {
         if (state is! OtpEntryReady) {
-          return const Scaffold(
-            body: Center(child: CircularProgressIndicator()),
-          );
+          return const Scaffold(body: Center(child: CircularProgressIndicator()));
         }
         final from = AuthReturn.readFrom(GoRouterState.of(context).uri);
+        final defaultPin = _pinTheme(context);
         return RakPage(
           title: 'Check your messages',
           subtitle: 'Secure sign-in',
+          titleStyle: AppText.title.copyWith(fontSize: 16.5, fontWeight: FontWeight.w700),
           onBack: () => context.go(AuthReturn.loginLocation(from: from)),
           child: ListView(
             padding: context.figPagePadding,
             children: [
-              Text(
-                'Enter the 6-digit code sent to\n${PhoneFormatter.masked(state.challenge.phone)}.',
-                style: Theme.of(
-                  context,
-                ).textTheme.bodyMedium?.copyWith(color: AppColors.muted),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              RakTextField(
-                controller: _controller,
-                focusNode: _focusNode,
-                keyboardType: TextInputType.number,
-                textInputAction: TextInputAction.done,
-                readOnly: state.submitting,
-                style: Theme.of(context).textTheme.headlineSmall,
-                inputFormatters: const [OtpInputFormatter()],
-                hintText: '2  4  8  6  1  0',
-                errorText: state.error,
-                onSubmitted: state.submitting
-                    ? null
-                    : context.read<OtpEntryCubit>().submit,
-              ),
-              const SizedBox(height: AppSpacing.md),
-              BlocSelector<OtpEntryCubit, OtpEntryState, Duration>(
-                selector: (state) =>
-                    state is OtpEntryReady ? state.resendIn : Duration.zero,
-                builder: (context, resendIn) {
-                  final canResend = resendIn <= Duration.zero;
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        canResend ? 'Resend code' : _timerLabel(resendIn),
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                      if (canResend)
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: TextButton(
-                            onPressed: () =>
-                                context.read<OtpEntryCubit>().resend(),
-                            child: const Text('Resend code'),
+              Container(
+                padding: EdgeInsets.all(context.s(18)),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(context.s(16)),
+                  border: Border.all(color: AppColors.line),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text.rich(
+                      TextSpan(
+                        style: AppText.caption.copyWith(color: AppColors.muted),
+                        children: [
+                          const TextSpan(text: 'Enter the 6-digit code sent to '),
+                          TextSpan(
+                            text: PhoneFormatter.masked(state.challenge.phone),
+                            style: AppText.caption.copyWith(color: AppColors.ink, fontWeight: FontWeight.w600),
                           ),
-                        ),
-                    ],
-                  );
-                },
-              ),
-              const SizedBox(height: AppSpacing.md),
-              RakButton(
-                label: 'Continue',
-                loading: state.submitting,
-                onPressed: state.submitting
-                    ? null
-                    : () => context.read<OtpEntryCubit>().submit(
-                        _controller.text,
+                          const TextSpan(text: '.'),
+                        ],
                       ),
+                    ),
+                    SizedBox(height: context.s(16)),
+                    Pinput(
+                      length: 6,
+                      controller: _controller,
+                      focusNode: _focusNode,
+                      readOnly: state.submitting,
+                      defaultPinTheme: defaultPin,
+                      focusedPinTheme: _pinTheme(context, borderColor: AppColors.brass, fill: AppColors.surface),
+                      submittedPinTheme: _pinTheme(context, borderColor: AppColors.line, fill: AppColors.soft),
+                      errorPinTheme: _pinTheme(context, borderColor: AppColors.error),
+                      forceErrorState: state.error != null,
+                      onCompleted: state.submitting ? null : context.read<OtpEntryCubit>().submit,
+                      onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
+                    ),
+                    if (state.error != null) ...[
+                      SizedBox(height: context.s(8)),
+                      Text(state.error!, style: AppText.caption2.copyWith(color: AppColors.error)),
+                    ],
+                    SizedBox(height: context.s(14)),
+                    BlocSelector<OtpEntryCubit, OtpEntryState, Duration>(
+                      selector: (s) => s is OtpEntryReady ? s.resendIn : Duration.zero,
+                      builder: (context, resendIn) {
+                        final canResend = resendIn <= Duration.zero;
+                        return Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              canResend ? "Didn't receive a code?" : _timerLabel(resendIn),
+                              style: AppText.caption2.copyWith(color: AppColors.subtle),
+                            ),
+                            if (canResend)
+                              InkWell(
+                                onTap: () => context.read<OtpEntryCubit>().resend(),
+                                child: Text(
+                                  'Resend code',
+                                  style: AppText.caption2.copyWith(color: AppColors.brass, fontWeight: FontWeight.w700),
+                                ),
+                              ),
+                          ],
+                        );
+                      },
+                    ),
+                    SizedBox(height: context.s(18)),
+                    RakButton(
+                      label: 'Continue',
+                      loading: state.submitting,
+                      onPressed: state.submitting ? null : () => context.read<OtpEntryCubit>().submit(_controller.text),
+                    ),
+                    SizedBox(height: context.s(10)),
+                    RakButton(
+                      label: 'Change mobile number',
+                      style: RakButtonStyle.secondary,
+                      onPressed: () => context.go(AuthReturn.loginLocation(from: from)),
+                    ),
+                  ],
+                ),
               ),
-              const SizedBox(height: AppSpacing.sm),
-              RakButton(
-                label: 'Change mobile number',
-                style: RakButtonStyle.secondary,
-                onPressed: () =>
-                    context.go(AuthReturn.loginLocation(from: from)),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              const RakStatusBanner(
-                text: 'Your projects are linked securely to your account.',
+              SizedBox(height: context.s(16)),
+              Container(
+                padding: EdgeInsets.all(context.s(12)),
+                decoration: BoxDecoration(
+                  color: AppColors.soft.withValues(alpha: 0.7),
+                  borderRadius: BorderRadius.circular(context.s(12)),
+                  border: Border.all(color: AppColors.line),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.shield_outlined, size: context.s(15), color: AppColors.brass),
+                    SizedBox(width: context.s(10)),
+                    Expanded(
+                      child: Text(
+                        'Your projects are linked securely to your account.',
+                        style: AppText.caption2.copyWith(color: AppColors.muted),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),

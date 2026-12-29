@@ -30,6 +30,7 @@ import 'package:rak_customer/features/auth/domain/usecases/delete_account.dart';
 import 'package:rak_customer/features/auth/domain/usecases/get_current_session.dart';
 import 'package:rak_customer/features/auth/domain/usecases/logout.dart';
 import 'package:rak_customer/features/auth/domain/usecases/request_otp.dart';
+import 'package:rak_customer/features/auth/domain/usecases/update_profile.dart';
 import 'package:rak_customer/features/auth/domain/usecases/verify_otp.dart';
 import 'package:rak_customer/features/auth/presentation/cubit/phone_entry_cubit.dart';
 import 'package:rak_customer/features/auth/presentation/cubit/session_cubit.dart';
@@ -41,6 +42,7 @@ import 'package:rak_customer/features/cart/data/repositories/checkout_repository
 import 'package:rak_customer/features/cart/domain/repositories/cart_repository.dart';
 import 'package:rak_customer/features/cart/domain/repositories/checkout_repository.dart';
 import 'package:rak_customer/features/cart/domain/usecases/add_cart_item.dart';
+import 'package:rak_customer/features/cart/domain/usecases/create_razorpay_order.dart';
 import 'package:rak_customer/features/cart/domain/usecases/get_cart.dart';
 import 'package:rak_customer/features/cart/domain/usecases/get_delivery_address.dart';
 import 'package:rak_customer/features/cart/domain/usecases/get_shop_order.dart';
@@ -49,6 +51,7 @@ import 'package:rak_customer/features/cart/domain/usecases/place_order.dart';
 import 'package:rak_customer/features/cart/domain/usecases/update_shop_order_status.dart';
 import 'package:rak_customer/features/cart/domain/usecases/save_delivery_address.dart';
 import 'package:rak_customer/features/cart/domain/usecases/update_cart_line_quantity.dart';
+import 'package:rak_customer/features/cart/domain/usecases/verify_razorpay_payment.dart';
 import 'package:rak_customer/features/cart/presentation/cubit/cart_cubit.dart';
 import 'package:rak_customer/features/catalogue/data/datasources/catalogue_local_datasource.dart';
 import 'package:rak_customer/features/catalogue/data/datasources/enquiry_local_datasource.dart';
@@ -99,6 +102,8 @@ import 'package:rak_customer/features/projects/data/datasources/project_local_da
 import 'package:rak_customer/features/projects/data/repositories/home_project_repository_impl.dart';
 import 'package:rak_customer/features/projects/data/repositories/project_repository_impl.dart';
 import 'package:rak_customer/features/projects/domain/repositories/project_repository.dart';
+import 'package:rak_customer/features/projects/domain/usecases/approve_quotation.dart';
+import 'package:rak_customer/features/projects/domain/usecases/get_enquiry_quotations.dart';
 import 'package:rak_customer/features/projects/domain/usecases/get_my_projects.dart';
 import 'package:rak_customer/features/projects/domain/usecases/get_project.dart';
 import 'package:rak_customer/features/projects/presentation/approval_book.dart';
@@ -185,6 +190,7 @@ Future<void> configureDependencies({
   sl.registerLazySingleton(() => RequestOtp(sl()));
   sl.registerLazySingleton(() => VerifyOtp(sl()));
   sl.registerLazySingleton(() => Logout(sl()));
+  sl.registerLazySingleton(() => UpdateProfile(sl()));
   sl.registerLazySingleton(() => DeleteAccount(sl()));
   sl.registerLazySingleton(() => GetCurrentSession(sl()));
   sl.registerFactory(() => PhoneEntryCubit(requestOtp: sl()));
@@ -200,6 +206,8 @@ Future<void> configureDependencies({
     () => HomeProjectRepositoryImpl(sl()),
   );
   sl.registerLazySingleton(() => GetProject(sl()));
+  sl.registerLazySingleton(() => GetEnquiryQuotations(sl()));
+  sl.registerLazySingleton(() => ApproveQuotation(sl()));
   sl.registerLazySingleton(ApprovalBook.new);
   sl.registerLazySingleton(
     () => ProjectListCubit(getMyProjects: sl()),
@@ -313,6 +321,7 @@ Future<void> configureDependencies({
       getCart: sl(),
       updateCartLineQuantity: sl(),
       shopBranchRepository: sl(),
+      cartChanges: sl<CartRepository>().changes,
       getProduct: sl(),
     ),
   );
@@ -328,6 +337,8 @@ Future<void> configureDependencies({
   sl.registerLazySingleton(() => GetDeliveryAddress(sl()));
   sl.registerLazySingleton(() => SaveDeliveryAddress(sl()));
   sl.registerLazySingleton(() => PlaceOrder(sl()));
+  sl.registerLazySingleton(() => CreateRazorpayOrder(sl()));
+  sl.registerLazySingleton(() => VerifyRazorpayPayment(sl()));
   sl.registerLazySingleton(() => GetShopOrder(sl()));
   sl.registerLazySingleton(() => ListShopOrders(sl()));
   sl.registerLazySingleton(() => UpdateShopOrderStatus(sl()));

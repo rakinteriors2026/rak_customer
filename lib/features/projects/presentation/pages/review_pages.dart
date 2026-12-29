@@ -1,11 +1,16 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rak_customer/core/di/injection.dart';
 import 'package:rak_customer/core/theme/app_colors.dart';
 import 'package:rak_customer/core/theme/app_scale.dart';
 import 'package:rak_customer/core/theme/app_spacing.dart';
 import 'package:rak_customer/core/theme/app_text.dart';
+import 'package:rak_customer/features/auth/presentation/cubit/session_cubit.dart';
+import 'package:rak_customer/features/projects/domain/entities/enquiry_quotation.dart';
+import 'package:rak_customer/features/projects/domain/usecases/approve_quotation.dart';
+import 'package:rak_customer/features/projects/domain/usecases/get_enquiry_quotations.dart';
 import 'package:rak_customer/features/projects/presentation/approval_book.dart';
 import 'package:rak_customer/shared/formatters/date_formatter.dart';
 import 'package:rak_customer/shared/widgets/app_empty_state.dart';
@@ -15,7 +20,7 @@ import 'package:rak_customer/shared/widgets/rak_page.dart';
 import 'package:rak_customer/shared/widgets/rak_photo.dart';
 import 'package:rak_customer/shared/widgets/rak_status_banner.dart';
 
-class ReviewCentrePage extends StatelessWidget {
+class ReviewCentrePage extends StatefulWidget {
   const ReviewCentrePage({
     super.key,
     required this.projectId,
@@ -26,8 +31,41 @@ class ReviewCentrePage extends StatelessWidget {
   final String projectName;
 
   @override
+  State<ReviewCentrePage> createState() => _ReviewCentrePageState();
+}
+
+class _ReviewCentrePageState extends State<ReviewCentrePage> {
+  List<EnquiryQuotation> _remoteQuotations = const [];
+  bool _loadingRemote = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRemoteQuotations();
+  }
+
+  Future<void> _loadRemoteQuotations() async {
+    final session = context.read<SessionCubit>().state;
+    final enqNo =
+        session is SessionAuthenticated ? session.account.enquiryRefNo : null;
+    if (enqNo == null || enqNo.isEmpty) return;
+    setState(() => _loadingRemote = true);
+    final result = await sl<GetEnquiryQuotations>()(enqNo: enqNo);
+    if (!mounted) return;
+    result.fold(
+      onSuccess: (items) => setState(() {
+        _remoteQuotations = items;
+        _loadingRemote = false;
+      }),
+      onFailure: (_) => setState(() => _loadingRemote = false),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
     final book = sl<ApprovalBook>();
+    final projectId = widget.projectId;
+    final projectName = widget.projectName;
     return ListenableBuilder(
       listenable: book,
       builder: (context, _) {
@@ -35,7 +73,10 @@ class ReviewCentrePage extends StatelessWidget {
         final design = book.current(projectId, 'design');
         final history = book.history(projectId);
         final pending = book.pendingCount(projectId);
-        if (quotation == null && design == null) {
+        if (quotation == null &&
+            design == null &&
+            _remoteQuotations.isEmpty &&
+            !_loadingRemote) {
           return RakPage(
             title: 'Your approvals',
             subtitle: projectName,
@@ -63,6 +104,30 @@ class ReviewCentrePage extends StatelessWidget {
               ),
               SizedBox(height: context.s(8)),
               const Divider(height: 1, color: AppColors.line),
+              if (_remoteQuotations.isNotEmpty) ...[
+                for (final rq in _remoteQuotations) ...[
+                  _QuietLink(
+                    title: 'Quotation ${rq.invoiceNum}',
+                    detail:
+                        '${rq.currencyCode} ${rq.total} · ${rq.isCustomerApproved ? 'Approved' : rq.status}',
+                    onTap: rq.isCustomerApproved
+                        ? () {}
+                        : () async {
+                            final refNo = rq.reference;
+                            final res = await sl<ApproveQuotation>()(
+                              refNo: refNo,
+                              qId: rq.quatationId,
+                            );
+                            if (!context.mounted) return;
+                            res.fold(
+                              onSuccess: (_) => _loadRemoteQuotations(),
+                              onFailure: (_) {},
+                            );
+                          },
+                  ),
+                  const Divider(height: 1, color: AppColors.line),
+                ],
+              ],
               if (quotation != null) ...[
                 _QuietLink(
                   title: quotation.title,

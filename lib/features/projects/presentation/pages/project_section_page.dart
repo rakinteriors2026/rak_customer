@@ -23,7 +23,10 @@ class ProjectSectionPage extends StatelessWidget {
     return RakPage(
       title: title,
       subtitle: subtitle,
-      titleStyle: AppText.screenTitle.copyWith(fontSize: 17),
+      titleStyle: AppText.title.copyWith(
+        fontSize: 16.5,
+        fontWeight: FontWeight.w700,
+      ),
       onBack: () {
         final destination = returnTo;
         if (destination != null) {

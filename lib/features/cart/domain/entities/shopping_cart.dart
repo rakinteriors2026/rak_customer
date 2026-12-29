@@ -48,6 +48,16 @@ class CartLine {
   }
 }
 
+class CartPaymentOptions {
+  const CartPaymentOptions({
+    this.online = true,
+    this.cod = true,
+  });
+
+  final bool online;
+  final bool cod;
+}
+
 class ShoppingCart {
   const ShoppingCart({
     required this.id,
@@ -55,6 +65,8 @@ class ShoppingCart {
     required this.totalMinor,
     required this.currency,
     required this.version,
+    this.deliveryMinor,
+    this.payment = const CartPaymentOptions(),
   });
 
   final String id;
@@ -62,6 +74,12 @@ class ShoppingCart {
   final int totalMinor;
   final String currency;
   final int version;
+  final int? deliveryMinor;
+  final CartPaymentOptions payment;
+
+  int get effectiveDeliveryMinor => deliveryMinor ?? 0;
+
+  int get payableMinor => totalMinor + effectiveDeliveryMinor;
 
   bool get isEmpty => lines.isEmpty;
 
@@ -73,13 +91,19 @@ class ShoppingCart {
       lines.any((line) => line.salesMode == 'fixed_price') &&
       lines.any((line) => line.salesMode == 'made_to_order');
 
-  ShoppingCart copyWith({List<CartLine>? lines}) {
+  ShoppingCart copyWith({
+    List<CartLine>? lines,
+    int? deliveryMinor,
+    CartPaymentOptions? payment,
+  }) {
     return ShoppingCart(
       id: id,
       lines: lines ?? this.lines,
       totalMinor: totalMinor,
       currency: currency,
       version: version,
+      deliveryMinor: deliveryMinor ?? this.deliveryMinor,
+      payment: payment ?? this.payment,
     );
   }
 }

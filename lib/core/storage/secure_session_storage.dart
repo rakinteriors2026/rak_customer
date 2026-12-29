@@ -34,5 +34,9 @@ class SecureSessionStorage implements SessionStorage {
   }
 
   @override
-  Future<void> clearSession() => _storage.deleteAll();
+  Future<void> clearSession() async {
+    await _storage.delete(key: _accountId);
+    await _storage.delete(key: _access);
+    await _storage.delete(key: _refresh);
+  }
 }

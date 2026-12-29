@@ -5,11 +5,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rak_customer/core/config/api_config.dart';
 import 'package:rak_customer/core/config/local_demo_config.dart';
-import 'package:rak_customer/core/navigation/auth_return.dart';
 import 'package:rak_customer/core/di/injection.dart';
+import 'package:rak_customer/core/navigation/auth_return.dart';
 import 'package:rak_customer/core/theme/app_colors.dart';
-import 'package:rak_customer/core/theme/app_spacing.dart';
 import 'package:rak_customer/core/theme/app_scale.dart';
+import 'package:rak_customer/core/theme/app_spacing.dart';
 import 'package:rak_customer/core/theme/app_text.dart';
 import 'package:rak_customer/features/auth/presentation/cubit/phone_entry_cubit.dart';
 import 'package:rak_customer/shared/widgets/rak_brand_header.dart';
@@ -41,32 +41,21 @@ class _SignInUnavailableView extends StatelessWidget {
   Widget build(BuildContext context) {
     final from = AuthReturn.readFrom(GoRouterState.of(context).uri);
     return RakPage(
-      onBack: from == null
-          ? null
-          : () => context.go(AuthReturn.cancelDestination(from)),
+      onBack: from == null ? null : () => context.go(AuthReturn.cancelDestination(from)),
       header: const RakBrandHeader(),
       child: ListView(
         padding: context.figPagePadding,
         children: [
           const RakHeroRoom(art: RakHeroArt.welcome),
           const SizedBox(height: AppSpacing.md),
-          Text(
-            'Sign-in is unavailable',
-            style: Theme.of(context).textTheme.displaySmall,
-          ),
+          Text('Sign-in is unavailable', style: AppText.title.copyWith(fontSize: 16.5)),
           const SizedBox(height: AppSpacing.xs),
           Text(
-            'This build is not configured for sign-in yet. '
-            'You can still explore the shop.',
-            style: Theme.of(
-              context,
-            ).textTheme.bodyMedium?.copyWith(color: AppColors.muted),
+            'This build is not configured for sign-in yet. You can still explore the shop.',
+            style: AppText.caption.copyWith(color: AppColors.muted),
           ),
           const SizedBox(height: AppSpacing.md),
-          RakButton(
-            label: 'Explore the shop',
-            onPressed: () => context.go('/shop'),
-          ),
+          RakButton(label: 'Explore the shop', onPressed: () => context.go('/shop')),
         ],
       ),
     );
@@ -83,16 +72,8 @@ class _PhoneEntryView extends StatefulWidget {
 class _PhoneEntryViewState extends State<_PhoneEntryView> {
   final _controller = TextEditingController();
   final _focusNode = FocusNode();
-  late final TapGestureRecognizer _termsTap;
-  late final TapGestureRecognizer _privacyTap;
-
-  @override
-  void initState() {
-    super.initState();
-    _termsTap = TapGestureRecognizer()..onTap = () => context.push('/terms');
-    _privacyTap = TapGestureRecognizer()
-      ..onTap = () => context.push('/privacy');
-  }
+  late final TapGestureRecognizer _termsTap = TapGestureRecognizer()..onTap = () => context.push('/terms');
+  late final TapGestureRecognizer _privacyTap = TapGestureRecognizer()..onTap = () => context.push('/privacy');
 
   @override
   void dispose() {
@@ -115,10 +96,7 @@ class _PhoneEntryViewState extends State<_PhoneEntryView> {
         if (state is PhoneEntrySuccess) {
           RakToast.success(context, 'Verification code sent.');
           final from = AuthReturn.readFrom(GoRouterState.of(context).uri);
-          context.push(
-            AuthReturn.otpLocation(from: from),
-            extra: state.challenge,
-          );
+          context.push(AuthReturn.otpLocation(from: from), extra: state.challenge);
         } else if (state is PhoneEntryIdle && state.error != null) {
           RakToast.error(context, state.error!);
         }
@@ -128,33 +106,22 @@ class _PhoneEntryViewState extends State<_PhoneEntryView> {
         final error = state is PhoneEntryIdle ? state.error : null;
         final from = AuthReturn.readFrom(GoRouterState.of(context).uri);
         return RakPage(
-          onBack: from == null
-              ? null
-              : () => context.go(AuthReturn.cancelDestination(from)),
+          onBack: from == null ? null : () => context.go(AuthReturn.cancelDestination(from)),
           header: const RakBrandHeader(),
           child: ListView(
             padding: context.figPagePadding,
             children: [
-              const RakHeroRoom(art: RakHeroArt.welcome),
-              const SizedBox(height: AppSpacing.md),
-              Text(
-                'Your home.\nEvery step, closer.',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: AppSpacing.xs),
+              _HeroBanner(),
+              SizedBox(height: context.s(20)),
+              Text('Your home. Every step, closer.', style: AppText.title.copyWith(fontSize: 16.5, fontWeight: FontWeight.w700)),
+              SizedBox(height: context.s(4)),
               Text(
                 'Follow your interior project and find considered pieces for your space.',
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  fontSize: 13,
-                  color: AppColors.muted,
-                ),
+                style: AppText.caption.copyWith(color: AppColors.muted),
               ),
-              const SizedBox(height: AppSpacing.md),
-              Text(
-                'Mobile number',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-              const SizedBox(height: AppSpacing.xs),
+              SizedBox(height: context.s(18)),
+              Text('Mobile number', style: AppText.caption.copyWith(fontWeight: FontWeight.w600, color: AppColors.ink)),
+              SizedBox(height: context.s(8)),
               RakTextField(
                 controller: _controller,
                 focusNode: _focusNode,
@@ -165,78 +132,121 @@ class _PhoneEntryViewState extends State<_PhoneEntryView> {
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 hintText: '98765 43210',
                 errorText: error,
-                style: Theme.of(context).textTheme.bodyMedium,
+                style: AppText.body.copyWith(fontWeight: FontWeight.w500),
                 prefixIcon: Padding(
-                  padding: const EdgeInsets.only(left: 14, right: 8),
-                  child: Text(
-                    '+91',
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.ink,
-                    ),
-                  ),
+                  padding: const EdgeInsets.only(left: 16, right: 10),
+                  child: Text('+91', style: AppText.body.copyWith(fontWeight: FontWeight.w600, color: AppColors.ink)),
                 ),
-                prefixIconConstraints: const BoxConstraints(
-                  minWidth: 0,
-                  minHeight: 0,
-                ),
+                prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
                 onSubmitted: submitting ? null : (_) => _submitPhone(context),
               ),
-              const SizedBox(height: AppSpacing.md),
+              SizedBox(height: context.s(16)),
               RakButton(
                 label: 'Send verification code',
                 loading: submitting,
                 onPressed: submitting ? null : () => _submitPhone(context),
               ),
-              // const SizedBox(height: AppSpacing.sm),
-              // RakButton(
-              //   label: from == null ? 'Explore the shop' : 'Not now',
-              //   style: RakButtonStyle.secondary,
-              //   onPressed: () => context.go(
-              //     from == null ? '/shop' : AuthReturn.cancelDestination(from),
-              //   ),
-              // ),
-              const SizedBox(height: AppSpacing.lg),
-              Text.rich(
-                textAlign: TextAlign.center,
-                TextSpan(
-                  style: AppText.caption,
+              SizedBox(height: context.s(18)),
+              Container(
+                padding: EdgeInsets.all(context.s(12)),
+                decoration: BoxDecoration(
+                  color: AppColors.soft.withValues(alpha: 0.7),
+                  borderRadius: BorderRadius.circular(context.s(12)),
+                  border: Border.all(color: AppColors.line),
+                ),
+                child: Row(
                   children: [
-                    const TextSpan(text: 'By continuing, you agree to our '),
-                    TextSpan(
-                      text: 'Terms',
-                      recognizer: _termsTap,
-                      style: AppText.caption.copyWith(
-                        color: AppColors.accent,
-                        fontWeight: FontWeight.w600,
-                        decoration: TextDecoration.underline,
+                    Icon(Icons.verified_user_outlined, size: context.s(15), color: AppColors.brass),
+                    SizedBox(width: context.s(10)),
+                    Expanded(
+                      child: Text.rich(
+                        TextSpan(
+                          style: AppText.caption2.copyWith(color: AppColors.muted),
+                          children: [
+                            const TextSpan(text: 'By continuing, you agree to our '),
+                            TextSpan(
+                              text: 'Terms',
+                              recognizer: _termsTap,
+                              style: AppText.caption2.copyWith(
+                                color: AppColors.ink,
+                                fontWeight: FontWeight.w600,
+                                decoration: TextDecoration.underline,
+                              ),
+                            ),
+                            const TextSpan(text: ' and '),
+                            TextSpan(
+                              text: 'Privacy Policy',
+                              recognizer: _privacyTap,
+                              style: AppText.caption2.copyWith(
+                                color: AppColors.ink,
+                                fontWeight: FontWeight.w600,
+                                decoration: TextDecoration.underline,
+                              ),
+                            ),
+                            const TextSpan(text: '.'),
+                          ],
+                        ),
                       ),
                     ),
-                    const TextSpan(text: ' and '),
-                    TextSpan(
-                      text: 'Privacy Policy',
-                      recognizer: _privacyTap,
-                      style: AppText.caption.copyWith(
-                        color: AppColors.accent,
-                        fontWeight: FontWeight.w600,
-                        decoration: TextDecoration.underline,
-                      ),
-                    ),
-                    const TextSpan(text: '.'),
                   ],
                 ),
               ),
-              // const SizedBox(height: AppSpacing.lg),
-              // Text(
-              //   'Local demo · Code ${LocalDemoConfig.demoOtpCode} · '
-              //   '${LocalDemoConfig.projectsAccountPhone} has projects · '
-              //   '${LocalDemoConfig.buyerOnlyPhone} is shop only',
-              //   style: Theme.of(context).textTheme.bodySmall,
-              // ),
             ],
           ),
         );
       },
+    );
+  }
+}
+
+class _HeroBanner extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(context.s(16)),
+      child: SizedBox(
+        height: context.s(190),
+        width: double.infinity,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Image.network(
+              'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=900&q=80',
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => const RakHeroRoom(art: RakHeroArt.welcome),
+            ),
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.bottomCenter,
+                  end: Alignment.topCenter,
+                  colors: [Color(0x991C1917), Color(0x221C1917), Color(0x001C1917)],
+                ),
+              ),
+            ),
+            Positioned(
+              left: context.s(14),
+              bottom: context.s(14),
+              child: Container(
+                padding: EdgeInsets.symmetric(horizontal: context.s(10), vertical: context.s(4)),
+                decoration: BoxDecoration(
+                  color: AppColors.brass.withValues(alpha: 0.92),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  'WELCOME TO RAK',
+                  style: AppText.caption2.copyWith(
+                    color: AppColors.white,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.9,
+                    fontSize: 9.5,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

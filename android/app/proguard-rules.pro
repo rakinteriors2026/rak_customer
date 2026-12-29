@@ -34,3 +34,12 @@
 
 # Keep annotations / generic signatures used for reflection.
 -keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
+
+# --- Razorpay (razorpay_flutter) ---
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}
+-keepattributes JavascriptInterface
+-keep class com.razorpay.** { *; }
+-dontwarn com.razorpay.**
+-optimizations !method/inlining/*

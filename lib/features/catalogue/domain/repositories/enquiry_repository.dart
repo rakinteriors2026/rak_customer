@@ -8,9 +8,15 @@ abstract class EnquiryRepository {
     String? accountId,
   });
 
-  Future<Result<ProductEnquiry>> getEnquiry(String enquiryId);
+  Future<Result<ProductEnquiry>> getEnquiry(
+    String enquiryId, {
+    bool forceRefresh = false,
+  });
 
-  Future<Result<List<ProductEnquiry>>> listEnquiries({String? accountId});
+  Future<Result<List<ProductEnquiry>>> listEnquiries({
+    String? accountId,
+    bool forceRefresh = false,
+  });
 
   Future<Result<ProductEnquiry>> updateStatus({
     required String enquiryId,

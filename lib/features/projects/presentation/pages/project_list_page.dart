@@ -140,101 +140,152 @@ class _HubBody extends StatelessWidget {
     return ListView(
       padding: context.figPagePadding,
       children: [
-        GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: projects.length < 2 ? null : () => _pickProject(context),
-          child: Row(
+        Container(
+          padding: EdgeInsets.all(context.s(18)),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(context.s(16)),
+            border: Border.all(color: AppColors.line),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: FigText(
-                  selected.name,
-                  style: AppText.heading.copyWith(fontSize: 17),
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: projects.length < 2
+                    ? null
+                    : () => _pickProject(context),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          FigText(
+                            selected.name,
+                            style: AppText.heading.copyWith(fontSize: 17),
+                          ),
+                          SizedBox(height: context.s(4)),
+                          FigText(
+                            'Stage: ${selected.phaseLabel}',
+                            style: AppText.caption.copyWith(
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.brass,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (progress != null)
+                      Container(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: context.s(10),
+                          vertical: context.s(4),
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.soft,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: FigText(
+                          '$progress%',
+                          style: AppText.caption2.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.muted,
+                          ),
+                        ),
+                      ),
+                    if (projects.length > 1) ...[
+                      SizedBox(width: context.s(6)),
+                      Icon(
+                        CupertinoIcons.chevron_down,
+                        size: context.s(16),
+                        color: AppColors.muted,
+                      ),
+                    ],
+                  ],
                 ),
               ),
-              if (projects.length > 1)
-                Icon(
-                  CupertinoIcons.chevron_down,
-                  size: context.s(16),
-                  color: AppColors.muted,
-                ),
+              SizedBox(height: context.s(12)),
+              RakProgressBar(value: progress == null ? 0 : progress / 100),
+              SizedBox(height: context.s(10)),
+              FigText(
+                handover == null
+                    ? 'Handover date pending'
+                    : 'Expected handover · ${DateFormatter.displayShort(handover)}',
+                style: AppText.caption2.copyWith(color: AppColors.subtle),
+              ),
             ],
           ),
         ),
-        SizedBox(height: context.s(12)),
-        Row(
-          children: [
-            Expanded(
-              child: FigText(
-                progress == null
-                    ? selected.phaseLabel
-                    : '${selected.phaseLabel} · $progress%',
-                style: AppText.body.copyWith(fontSize: 13),
-                color: AppColors.muted,
-              ),
-            ),
-          ],
-        ),
-        SizedBox(height: context.s(8)),
-        RakProgressBar(value: progress == null ? 0 : progress / 100),
-        SizedBox(height: context.s(8)),
-        FigText(
-          handover == null
-              ? 'Handover date not yet available'
-              : 'Expected handover · ${DateFormatter.displayShort(handover)}',
-          style: AppText.caption,
-        ),
-        SizedBox(height: context.s(8)),
-        const Divider(height: 1, color: AppColors.line),
-        _QuietLink(
-          icon: CupertinoIcons.doc_text,
-          title: 'Review',
-          detail: 'Quotation and design',
-          onTap: () => context.push(
-            '/projects/${selected.id}/review',
-            extra: selected.name,
+        SizedBox(height: context.s(20)),
+        Container(
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(context.s(16)),
+            border: Border.all(color: AppColors.line),
           ),
-        ),
-        const Divider(height: 1, color: AppColors.line),
-        _QuietLink(
-          icon: CupertinoIcons.time,
-          title: 'Timeline',
-          detail: 'What is complete, and what comes next',
-          onTap: () => context.push('/projects/${selected.id}/timeline'),
-        ),
-        const Divider(height: 1, color: AppColors.line),
-        _QuietLink(
-          icon: CupertinoIcons.photo,
-          title: 'Photos from your site',
-          detail: 'Latest update · ${selected.phaseLabel}',
-          onTap: () => context.push('/projects/${selected.id}/updates'),
-        ),
-        const Divider(height: 1, color: AppColors.line),
-        _QuietLink(
-          icon: CupertinoIcons.folder,
-          title: 'Documents',
-          detail: 'Quotations, agreements and invoices',
-          onTap: () => context.push('/projects/${selected.id}/documents'),
-        ),
-        const Divider(height: 1, color: AppColors.line),
-        _QuietLink(
-          icon: CupertinoIcons.square_pencil,
-          title: 'Approved designs',
-          detail: 'Drawings that are ready to build',
-          onTap: () => context.push('/projects/${selected.id}/designs'),
-        ),
-        const Divider(height: 1, color: AppColors.line),
-        _QuietLink(
-          icon: CupertinoIcons.creditcard,
-          title: 'Payments',
-          detail: 'History and balance',
-          onTap: () => context.push('/projects/${selected.id}/payments'),
-        ),
-        const Divider(height: 1, color: AppColors.line),
-        _QuietLink(
-          icon: CupertinoIcons.house,
-          title: 'Handover',
-          detail: 'What to expect when the home is ready',
-          onTap: () => context.push('/projects/${selected.id}/handover'),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              _QuietLink(
+                icon: CupertinoIcons.doc_text,
+                title: 'Review',
+                detail: 'Quotation and design',
+                onTap: () => context.push(
+                  '/projects/${selected.id}/review',
+                  extra: selected.name,
+                ),
+              ),
+              const Divider(height: 1, color: AppColors.line),
+              _QuietLink(
+                icon: CupertinoIcons.time,
+                title: 'Timeline',
+                detail: 'What is complete, and what comes next',
+                onTap: () =>
+                    context.push('/projects/${selected.id}/timeline'),
+              ),
+              const Divider(height: 1, color: AppColors.line),
+              _QuietLink(
+                icon: CupertinoIcons.photo,
+                title: 'Photos from your site',
+                detail: 'Latest update · ${selected.phaseLabel}',
+                isNew: true,
+                onTap: () => context.push('/projects/${selected.id}/updates'),
+              ),
+              const Divider(height: 1, color: AppColors.line),
+              _QuietLink(
+                icon: CupertinoIcons.folder,
+                title: 'Documents',
+                detail: 'Quotations, agreements and invoices',
+                onTap: () =>
+                    context.push('/projects/${selected.id}/documents'),
+              ),
+              const Divider(height: 1, color: AppColors.line),
+              _QuietLink(
+                icon: CupertinoIcons.square_pencil,
+                title: 'Approved designs',
+                detail: 'Drawings ready to build',
+                onTap: () => context.push('/projects/${selected.id}/designs'),
+              ),
+              const Divider(height: 1, color: AppColors.line),
+              _QuietLink(
+                icon: CupertinoIcons.creditcard,
+                title: 'Payments',
+                detail: 'History and balance',
+                onTap: () =>
+                    context.push('/projects/${selected.id}/payments'),
+              ),
+              const Divider(height: 1, color: AppColors.line),
+              _QuietLink(
+                icon: CupertinoIcons.house,
+                title: 'Handover',
+                detail: 'What to expect when ready',
+                onTap: () =>
+                    context.push('/projects/${selected.id}/handover'),
+              ),
+            ],
+          ),
         ),
       ],
     );
@@ -247,37 +298,86 @@ class _QuietLink extends StatelessWidget {
     required this.title,
     required this.detail,
     required this.onTap,
+    this.isNew = false,
   });
 
   final IconData icon;
   final String title;
   final String detail;
   final VoidCallback onTap;
+  final bool isNew;
 
   @override
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: EdgeInsets.symmetric(vertical: context.s(16)),
+        padding: EdgeInsets.symmetric(
+          horizontal: context.s(16),
+          vertical: context.s(14),
+        ),
         child: Row(
           children: [
-            Icon(icon, size: context.s(18), color: AppColors.ink),
-            SizedBox(width: context.s(14)),
+            Container(
+              width: context.s(32),
+              height: context.s(32),
+              decoration: BoxDecoration(
+                color: AppColors.soft,
+                borderRadius: BorderRadius.circular(context.s(9)),
+              ),
+              child: Icon(icon, size: context.s(16), color: AppColors.brass),
+            ),
+            SizedBox(width: context.s(12)),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  FigText(title, style: AppText.label.copyWith(fontSize: 13)),
-                  SizedBox(height: context.s(2)),
-                  FigText(detail, style: AppText.caption.copyWith(fontSize: 11)),
+                  Row(
+                    children: [
+                      Flexible(
+                        child: FigText(
+                          title,
+                          style: AppText.caption.copyWith(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.ink,
+                          ),
+                          color: AppColors.ink,
+                        ),
+                      ),
+                      if (isNew) ...[
+                        SizedBox(width: context.s(8)),
+                        Container(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: context.s(8),
+                            vertical: context.s(2),
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.soft,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            'NEW',
+                            style: AppText.caption2.copyWith(
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.brass,
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  SizedBox(height: context.s(3)),
+                  FigText(detail, style: AppText.caption),
                 ],
               ),
             ),
             Icon(
               CupertinoIcons.chevron_right,
               size: context.s(14),
-              color: AppColors.muted,
+              color: AppColors.subtle,
             ),
           ],
         ),

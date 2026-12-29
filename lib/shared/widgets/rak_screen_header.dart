@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:rak_customer/core/theme/app_colors.dart';
 import 'package:rak_customer/core/theme/app_layout.dart';
 import 'package:rak_customer/core/theme/app_scale.dart';
 import 'package:rak_customer/core/theme/app_text.dart';
@@ -47,7 +48,7 @@ class RakScreenHeader extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           FigText(title, style: AppText.heading),
-          SizedBox(height: context.s(4)),
+          SizedBox(height: context.s(6)),
           FigText(subtitle, style: AppText.caption),
         ],
       ),
@@ -65,7 +66,7 @@ class RakScreenHeader extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(width: context.s(12)),
+          SizedBox(width: context.s(18)),
           SizedBox(
             width: target,
             height: target,
@@ -73,24 +74,26 @@ class RakScreenHeader extends StatelessWidget {
               button: true,
               label: MaterialLocalizations.of(context).backButtonTooltip,
               excludeSemantics: true,
-              child: IconButton(
-                tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-                onPressed: onBack,
-                padding: EdgeInsets.zero,
-                style: IconButton.styleFrom(
-                  minimumSize: Size(target, target),
-                  tapTargetSize: MaterialTapTargetSize.padded,
-                  alignment: Alignment.center,
+              child: Material(
+                color: AppColors.surface,
+                shape: const CircleBorder(
+                  side: BorderSide(color: AppColors.line),
                 ),
-                icon: Icon(
-                  CupertinoIcons.chevron_back,
-                  size: context.s(22),
-                  color: AppText.heading.color,
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: onBack,
+                  child: Center(
+                    child: Icon(
+                      CupertinoIcons.chevron_back,
+                      size: context.s(22),
+                      color: AppText.heading.color,
+                    ),
+                  ),
                 ),
               ),
             ),
           ),
-          SizedBox(width: context.s(8)),
+          SizedBox(width: context.s(12)),
           Expanded(
             child: Padding(
               padding: EdgeInsets.only(top: context.s(6), right: context.s(24)),
@@ -98,7 +101,7 @@ class RakScreenHeader extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   FigText(title, style: titleStyle ?? AppText.screenTitle),
-                  SizedBox(height: context.s(4)),
+                  SizedBox(height: context.s(5)),
                   FigText(subtitle, style: AppText.caption),
                 ],
               ),

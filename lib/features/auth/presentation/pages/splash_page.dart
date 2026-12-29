@@ -1,13 +1,13 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rak_customer/core/theme/app_colors.dart';
 import 'package:rak_customer/core/theme/app_scale.dart';
-import 'package:rak_customer/core/theme/app_spacing.dart';
 import 'package:rak_customer/core/theme/app_text.dart';
 import 'package:rak_customer/features/auth/presentation/cubit/session_cubit.dart';
-import 'dart:ui';
 
 class SplashPage extends StatefulWidget {
   const SplashPage({super.key});
@@ -18,7 +18,7 @@ class SplashPage extends StatefulWidget {
 class _SplashPageState extends State<SplashPage>
     with TickerProviderStateMixin {
   static const _bgAsset = 'assets/photos/Warm Minimalist Tropical Living Room.png';
-  static const _splashDuration = Duration(milliseconds: 3200);
+  static const _splashDuration = Duration(milliseconds: 3000);
 
   late final AnimationController _intro;
   late final AnimationController _progress;
@@ -32,7 +32,11 @@ class _SplashPageState extends State<SplashPage>
   late final Animation<double> _taglineFade;
   late final Animation<double> _footerFade;
 
-  Animation<double> _interval(double begin, double end, [Curve c = Curves.easeOutCubic]) =>
+  Animation<double> _interval(
+    double begin,
+    double end, [
+    Curve c = Curves.easeOutCubic,
+  ]) =>
       CurvedAnimation(parent: _intro, curve: Interval(begin, end, curve: c));
 
   @override
@@ -41,22 +45,25 @@ class _SplashPageState extends State<SplashPage>
 
     _intro = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 2000),
+      duration: const Duration(milliseconds: 1800),
     );
     _progress = AnimationController(vsync: this, duration: _splashDuration);
 
-    _bgZoom = Tween<double>(begin: 1.0, end: 1.10).animate(
-      CurvedAnimation(parent: _progress, curve: Curves.linear),
+    _bgZoom = Tween<double>(begin: 1.02, end: 1.09).animate(
+      CurvedAnimation(parent: _progress, curve: Curves.easeOut),
     );
-    _logoFade = _interval(0.0, 0.40);
-    _logoScale = Tween<double>(begin: 0.85, end: 1.0)
-        .animate(_interval(0.0, 0.50, Curves.easeOutBack));
-    _titleFade = _interval(0.25, 0.60);
-    _titleSlide = Tween<Offset>(begin: const Offset(0, 0.4), end: Offset.zero)
-        .animate(_interval(0.25, 0.60));
-    _lineWidth = _interval(0.45, 0.75);
-    _taglineFade = _interval(0.55, 0.90);
-    _footerFade = _interval(0.70, 1.0);
+    _logoFade = _interval(0.0, 0.38);
+    _logoScale = Tween<double>(begin: 0.90, end: 1.0).animate(
+      _interval(0.0, 0.50, Curves.easeOutCubic),
+    );
+    _titleFade = _interval(0.24, 0.60);
+    _titleSlide = Tween<Offset>(
+      begin: const Offset(0, 0.25),
+      end: Offset.zero,
+    ).animate(_interval(0.24, 0.60));
+    _lineWidth = _interval(0.42, 0.76);
+    _taglineFade = _interval(0.52, 0.88);
+    _footerFade = _interval(0.68, 1.0);
 
     _intro.forward();
     _progress.forward().whenComplete(_navigateNext);
@@ -83,8 +90,6 @@ class _SplashPageState extends State<SplashPage>
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light.copyWith(
         statusBarColor: Colors.transparent,
@@ -98,7 +103,7 @@ class _SplashPageState extends State<SplashPage>
         body: Stack(
           fit: StackFit.expand,
           children: [
-            // Background with slow zoom
+            // Background interior photo with gentle Ken Burns zoom
             AnimatedBuilder(
               animation: _bgZoom,
               builder: (_, child) =>
@@ -106,18 +111,19 @@ class _SplashPageState extends State<SplashPage>
               child: Image.asset(_bgAsset, fit: BoxFit.cover),
             ),
 
-            // Gradient: photo visible at top, strong contrast at bottom
+            // Warm espresso editorial gradient overlay
             DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    AppColors.ink.withValues(alpha: 0.35),
-                    AppColors.ink.withValues(alpha: 0.60),
-                    AppColors.ink.withValues(alpha: 0.95),
+                    AppColors.ink.withValues(alpha: 0.22),
+                    AppColors.ink.withValues(alpha: 0.48),
+                    AppColors.ink.withValues(alpha: 0.88),
+                    AppColors.ink,
                   ],
-                  stops: const [0.0, 0.5, 1.0],
+                  stops: const [0.0, 0.42, 0.78, 1.0],
                 ),
               ),
             ),
@@ -125,26 +131,58 @@ class _SplashPageState extends State<SplashPage>
             SafeArea(
               child: Padding(
                 padding: EdgeInsets.symmetric(
-                  horizontal: context.s(28),
-                  vertical: context.s(32),
+                  horizontal: context.s(32),
+                  vertical: context.s(28),
                 ),
                 child: AnimatedBuilder(
                   animation: Listenable.merge([_intro, _progress]),
                   builder: (context, _) {
                     return Column(
                       children: [
-                        const Spacer(flex: 3),
+                        // Subtle top eyebrow
+                        FadeTransition(
+                          opacity: _taglineFade,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Container(
+                                width: context.s(18),
+                                height: 0.7,
+                                color: AppColors.brass.withValues(alpha: 0.65),
+                              ),
+                              SizedBox(width: context.s(10)),
+                              Text(
+                                'EST. 2011 · KERALA',
+                                style: AppText.caption2.copyWith(
+                                  fontSize: 9.5,
+                                  color: AppColors.white.withValues(alpha: 0.72),
+                                  letterSpacing: 2.2,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                              SizedBox(width: context.s(10)),
+                              Container(
+                                width: context.s(18),
+                                height: 0.7,
+                                color: AppColors.brass.withValues(alpha: 0.65),
+                              ),
+                            ],
+                          ),
+                        ),
 
-                        // Logo card (glass + glow)
+                        const Spacer(flex: 4),
+
+                        // Refined frosted glass logo mark
                         FadeTransition(
                           opacity: _logoFade,
                           child: ScaleTransition(
                             scale: _logoScale,
-                            child: _LogoCard(size: context.s(96)),
+                            child: _LogoMark(size: context.s(76)),
                           ),
                         ),
-                        SizedBox(height: context.s(AppSpacing.lg)),
-                        // Brand name
+                        SizedBox(height: context.s(20)),
+
+                        // Wordmark
                         FadeTransition(
                           opacity: _titleFade,
                           child: SlideTransition(
@@ -156,82 +194,91 @@ class _SplashPageState extends State<SplashPage>
                               children: [
                                 Text(
                                   'RAK',
-                                  style: textTheme.displaySmall?.copyWith(
+                                  style: AppText.screenTitle.copyWith(
+                                    fontSize: 23,
                                     color: AppColors.white,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: 4,
+                                    fontWeight: FontWeight.w600,
+                                    letterSpacing: 5,
                                   ),
                                 ),
-                                SizedBox(width: context.s(10)),
+                                SizedBox(width: context.s(8)),
                                 Text(
                                   'INTERIORS',
-                                  style: textTheme.titleMedium?.copyWith(
+                                  style: AppText.label.copyWith(
+                                    fontSize: 12.5,
                                     color: AppColors.brass,
-                                    fontWeight: FontWeight.w300,
-                                    letterSpacing: 4,
+                                    fontWeight: FontWeight.w400,
+                                    letterSpacing: 3.8,
                                   ),
                                 ),
                               ],
                             ),
                           ),
                         ),
-                        SizedBox(height: context.s(AppSpacing.md)),
+                        SizedBox(height: context.s(14)),
 
-                        // Divider that grows from center
+                        // Animated hairline brass divider
                         Container(
-                          width: context.s(56) * _lineWidth.value,
-                          height: 1.5,
+                          width: context.s(44) * _lineWidth.value,
+                          height: 1,
                           decoration: BoxDecoration(
-                            gradient: LinearGradient(colors: [
-                              AppColors.brass.withValues(alpha: 0),
-                              AppColors.brass,
-                              AppColors.brass.withValues(alpha: 0),
-                            ]),
+                            gradient: LinearGradient(
+                              colors: [
+                                AppColors.brass.withValues(alpha: 0),
+                                AppColors.brass.withValues(alpha: 0.9),
+                                AppColors.brass.withValues(alpha: 0),
+                              ],
+                            ),
                           ),
                         ),
-                        SizedBox(height: context.s(AppSpacing.md)),
+                        SizedBox(height: context.s(14)),
+
                         // Tagline
                         FadeTransition(
                           opacity: _taglineFade,
                           child: Text(
                             'Spaces crafted for living.',
                             textAlign: TextAlign.center,
-                            style: textTheme.bodyMedium?.copyWith(
-                              color: AppColors.white.withValues(alpha: 0.88),
-                              letterSpacing: 0.6,
-                              fontStyle: FontStyle.italic,
+                            style: AppText.caption.copyWith(
+                              fontSize: 12.5,
+                              color: AppColors.white.withValues(alpha: 0.8),
+                              fontWeight: FontWeight.w400,
+                              letterSpacing: 0.8,
                             ),
                           ),
                         ),
 
-                        const Spacer(flex: 4),
+                        const Spacer(flex: 3),
 
-                        // Footer: progress + caption
+                        // Minimal footer: hairline progress + caption
                         FadeTransition(
                           opacity: _footerFade,
                           child: Column(
                             children: [
                               SizedBox(
-                                width: context.s(140),
+                                width: context.s(110),
                                 child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(4),
+                                  borderRadius: BorderRadius.circular(2),
                                   child: LinearProgressIndicator(
                                     value: _progress.value,
-                                    minHeight: 2.5,
+                                    minHeight: 1.8,
                                     backgroundColor:
-                                        AppColors.white.withValues(alpha: 0.16),
+                                        AppColors.white.withValues(alpha: 0.14),
                                     valueColor:
                                         const AlwaysStoppedAnimation<Color>(
-                                            AppColors.brass),
+                                          AppColors.brass,
+                                        ),
                                   ),
                                 ),
                               ),
-                              SizedBox(height: context.s(14)),
+                              SizedBox(height: context.s(12)),
                               Text(
-                                'CRAFTING HOMES SINCE 2011',
+                                'BESPOKE INTERIORS & CURATED FURNITURE',
+                                textAlign: TextAlign.center,
                                 style: AppText.caption2.copyWith(
-                                  color: AppColors.white.withValues(alpha: 0.65),
-                                  letterSpacing: 2.2,
+                                  fontSize: 9,
+                                  color: AppColors.white.withValues(alpha: 0.55),
+                                  letterSpacing: 1.8,
                                   fontWeight: FontWeight.w500,
                                 ),
                               ),
@@ -250,38 +297,39 @@ class _SplashPageState extends State<SplashPage>
     );
   }
 }
-class _LogoCard extends StatelessWidget {
-  const _LogoCard({required this.size});
+
+class _LogoMark extends StatelessWidget {
+  const _LogoMark({required this.size});
   final double size;
 
   @override
   Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(size * 0.25);
+    final radius = BorderRadius.circular(size * 0.26);
     return Container(
       decoration: BoxDecoration(
         borderRadius: radius,
         boxShadow: [
           BoxShadow(
-            color: AppColors.brass.withValues(alpha: 0.25),
-            blurRadius: 40,
-            spreadRadius: 2,
+            color: AppColors.brass.withValues(alpha: 0.16),
+            blurRadius: 28,
+            spreadRadius: 1,
           ),
         ],
       ),
       child: ClipRRect(
         borderRadius: radius,
         child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+          filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
           child: Container(
             width: size,
             height: size,
-            padding: EdgeInsets.all(size * 0.18),
+            padding: EdgeInsets.all(size * 0.2),
             decoration: BoxDecoration(
-              color: AppColors.ink,
+              color: AppColors.ink.withValues(alpha: 0.44),
               borderRadius: radius,
               border: Border.all(
-                color: AppColors.brass.withValues(alpha: 0.5),
-                width: 1,
+                color: AppColors.brass.withValues(alpha: 0.42),
+                width: 0.9,
               ),
             ),
             child: Image.asset(

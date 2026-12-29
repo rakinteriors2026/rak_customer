@@ -4,6 +4,7 @@ import 'package:rak_customer/core/domain/result.dart';
 import 'package:rak_customer/core/domain/session_teardown.dart';
 import 'package:rak_customer/core/network/api_client.dart';
 import 'package:rak_customer/core/network/json_parsers.dart';
+import 'package:rak_customer/features/projects/domain/entities/enquiry_quotation.dart';
 import 'package:rak_customer/features/projects/domain/entities/interior_project.dart';
 import 'package:rak_customer/features/projects/domain/repositories/project_repository.dart';
 
@@ -78,6 +79,99 @@ class ProjectRemoteRepositoryImpl implements ProjectRepository, SessionScoped {
         _inFlightProject.remove(projectId);
       }
     });
+  }
+
+  @override
+  Future<Result<List<EnquiryQuotation>>> getEnquiryQuotations({
+    required String enqNo,
+    String? qid,
+    bool? isForwardedToProduction,
+  }) async {
+    try {
+      final raw = await _api.get(
+        'get-enquiry-quotations',
+        auth: ApiAuthMode.required,
+        query: {
+          'enqNo': enqNo,
+          if (qid != null && qid.isNotEmpty) 'qid': qid,
+          if (isForwardedToProduction != null)
+            'is_forwarded_to_production': isForwardedToProduction ? '1' : '0',
+        },
+      );
+      final rows = raw is List
+          ? JsonParsers.mapList(raw)
+          : JsonParsers.mapList(
+              (raw as Map<String, dynamic>)['items'] ?? raw['data'],
+            );
+      return Success(rows.map(_parseQuotation).toList(growable: false));
+    } on Failure catch (failure) {
+      return Err(failure);
+    } catch (_) {
+      return const Err(UnknownFailure());
+    }
+  }
+
+  @override
+  Future<Result<void>> approveQuotation({
+    required String refNo,
+    required String qId,
+  }) async {
+    try {
+      await _api.post(
+        'approve-quotation',
+        auth: ApiAuthMode.required,
+        body: {'refNo': refNo, 'qId': qId},
+      );
+      return const Success(null);
+    } on Failure catch (failure) {
+      return Err(failure);
+    } catch (_) {
+      return const Err(UnknownFailure());
+    }
+  }
+
+  EnquiryQuotation _parseQuotation(Map<String, dynamic> json) {
+    final lineItems = JsonParsers.mapList(json['lineItems'])
+        .map(
+          (item) => QuotationLineItem(
+            itemId: JsonParsers.str(item['itemId']),
+            itemCode: JsonParsers.str(item['itemCode']),
+            description: JsonParsers.str(item['description']),
+            quantity: JsonParsers.str(item['quantity'], '1'),
+            unitAmount: JsonParsers.str(item['unitAmount'], '0.00'),
+            lineAmount: JsonParsers.str(item['lineAmount'], '0.00'),
+            roomName: JsonParsers.nullableStr(item['roomName']),
+            uomText: JsonParsers.nullableStr(item['uomText']),
+          ),
+        )
+        .toList(growable: false);
+    final approvedRaw = JsonParsers.nullableStr(json['isCustomerApproved']) ??
+        JsonParsers.nullableStr(json['is_customer_approved']);
+    return EnquiryQuotation(
+      quatationId: JsonParsers.str(json['quatationId']),
+      invoiceNum: JsonParsers.str(json['invoiceNum']),
+      reference: JsonParsers.str(json['reference']),
+      customerName: JsonParsers.str(json['customerName']),
+      customerId: JsonParsers.str(json['customerId']),
+      mailid: JsonParsers.nullableStr(json['mailid']),
+      mobile1: JsonParsers.nullableStr(json['mobile1']),
+      date: JsonParsers.str(json['date']),
+      dueDate: JsonParsers.str(json['dueDate']),
+      currencyCode: JsonParsers.str(json['currencyCode'], 'INR'),
+      subTotal: JsonParsers.str(json['subTotal'], '0.00'),
+      tax: JsonParsers.str(json['tax'], '0.00'),
+      total: JsonParsers.str(json['total'], '0.00'),
+      paidAmount: JsonParsers.str(json['paidAmount'], '0.00'),
+      dueAmount: JsonParsers.str(json['dueAmount'], '0.00'),
+      discountPercent: JsonParsers.str(json['discountPercent'], '0'),
+      isFinal: JsonParsers.str(json['isFinal']) == '1' ||
+          JsonParsers.boolVal(json['isFinal']),
+      status: JsonParsers.str(json['status']),
+      quotationFile: JsonParsers.nullableStr(json['quotationFile']),
+      isCustomerApproved: approvedRaw?.toUpperCase() == 'Y' ||
+          JsonParsers.boolVal(json['isCustomerApproved']),
+      lineItems: lineItems,
+    );
   }
 
   InteriorProject _parseProject(Map<String, dynamic> json) {

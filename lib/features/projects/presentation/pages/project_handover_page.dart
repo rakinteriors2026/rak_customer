@@ -142,43 +142,97 @@ class _HandoverBody extends StatelessWidget {
                   '2 items still open before you accept the home.',
                   style: AppText.body,
                 ),
-                SizedBox(height: context.s(22)),
-                const FigText('Still to close', style: AppText.screenTitle),
-                SizedBox(height: context.s(12)),
-                for (final snag in _villaSnags) ...[
-                  _SnagRow(snag: snag),
-                  const Divider(height: 1, color: AppColors.line),
-                ],
-                SizedBox(height: context.s(22)),
-                const FigText('Documents', style: AppText.screenTitle),
-                SizedBox(height: context.s(12)),
-                InkWell(
-                  onTap: () => context.push('/projects/${project.id}/documents'),
-                  child: Row(
+                SizedBox(height: context.s(18)),
+                FigText(
+                  'Still to close',
+                  style: AppText.label.copyWith(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.ink,
+                  ),
+                  color: AppColors.ink,
+                ),
+                SizedBox(height: context.s(10)),
+                Container(
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(context.s(16)),
+                    border: Border.all(color: AppColors.line),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: Column(
                     children: [
-                      _Thumb(asset: 'assets/photos/oak_laminate.png'),
-                      SizedBox(width: context.s(14)),
-                      const Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            FigText(
-                              'Checklist and warranty',
-                              style: AppText.label,
-                            ),
-                            FigText(
-                              'Published with your project documents',
-                              style: AppText.caption,
-                            ),
-                          ],
+                      for (var i = 0; i < _villaSnags.length; i++) ...[
+                        if (i > 0)
+                          const Divider(height: 1, color: AppColors.line),
+                        Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: context.s(14),
+                          ),
+                          child: _SnagRow(snag: _villaSnags[i]),
                         ),
-                      ),
-                      Icon(
-                        CupertinoIcons.chevron_right,
-                        size: context.s(14),
-                        color: AppColors.muted,
-                      ),
+                      ],
                     ],
+                  ),
+                ),
+                SizedBox(height: context.s(20)),
+                FigText(
+                  'Documents',
+                  style: AppText.label.copyWith(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.ink,
+                  ),
+                  color: AppColors.ink,
+                ),
+                SizedBox(height: context.s(10)),
+                Material(
+                  color: AppColors.surface,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(context.s(16)),
+                    side: const BorderSide(color: AppColors.line),
+                  ),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(context.s(16)),
+                    onTap: () =>
+                        context.push('/projects/${project.id}/documents'),
+                    child: Padding(
+                      padding: EdgeInsets.all(context.s(14)),
+                      child: Row(
+                        children: [
+                          _Thumb(asset: 'assets/photos/oak_laminate.png'),
+                          SizedBox(width: context.s(14)),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                FigText(
+                                  'Checklist and warranty',
+                                  style: AppText.caption.copyWith(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.ink,
+                                  ),
+                                  color: AppColors.ink,
+                                ),
+                                FigText(
+                                  'Published with your project documents',
+                                  style: AppText.caption2.copyWith(
+                                    fontSize: 10.5,
+                                  ),
+                                  color: AppColors.muted,
+                                ),
+                              ],
+                            ),
+                          ),
+                          Icon(
+                            CupertinoIcons.chevron_right,
+                            size: context.s(14),
+                            color: AppColors.subtle,
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
                 SizedBox(height: context.s(20)),
@@ -224,10 +278,24 @@ class _SnagRow extends StatelessWidget {
               ],
             ),
           ),
-          FigText(
-            snag.status,
-            style: AppText.caption,
-            color: done ? AppColors.muted : AppColors.ink,
+          Container(
+            padding: EdgeInsets.symmetric(
+              horizontal: context.s(9),
+              vertical: context.s(3.5),
+            ),
+            decoration: BoxDecoration(
+              color: done ? AppColors.successBg : AppColors.soft,
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: FigText(
+              snag.status,
+              style: AppText.caption2.copyWith(
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+                color: done ? AppColors.success : AppColors.brass,
+              ),
+              color: done ? AppColors.success : AppColors.brass,
+            ),
           ),
         ],
       ),

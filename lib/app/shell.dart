@@ -33,18 +33,18 @@ class AppShell extends StatelessWidget {
       body: navigationShell,
       bottomNavigationBar: hideNav
           ? null
-          : Material(
-              color: AppColors.surface,
-              elevation: 12,
-              shadowColor: const Color(0x14000000),
+          : DecoratedBox(
+              decoration: const BoxDecoration(
+                color: AppColors.surface,
+              ),
               child: SafeArea(
                 top: false,
-                minimum: EdgeInsets.only(bottom: context.s(12)),
+                minimum: EdgeInsets.only(bottom: context.s(6)),
                 child: Padding(
                   padding: EdgeInsets.fromLTRB(
-                    context.s(6),
-                    context.s(12),
-                    context.s(6),
+                    context.s(8),
+                    0,
+                    context.s(8),
                     context.s(6),
                   ),
                   child: Row(
@@ -111,24 +111,51 @@ class _Tab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? AppColors.accent : AppColors.muted;
+    final color = selected ? AppColors.ink : AppColors.subtle;
     final iconSize = context.s(AppLayout.navIcon);
     return Expanded(
       child: InkWell(
         onTap: onTap,
-        splashColor: AppColors.accent.withValues(alpha: 0.10),
-        highlightColor: AppColors.accent.withValues(alpha: 0.05),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+        splashColor: AppColors.brass.withValues(alpha: 0.10),
+        highlightColor: AppColors.brass.withValues(alpha: 0.05),
+        child: Stack(
+          alignment: Alignment.topCenter,
           children: [
-            Icon(selected ? selectedIcon : icon, color: color, size: iconSize),
-            SizedBox(height: context.s(AppLayout.navGap)),
-            Text(
-              label,
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppText.caption.fig(context).copyWith(color: color),
+            if (selected)
+              Positioned(
+                top: 0,
+                child: Container(
+                  width: context.s(28),
+                  height: context.s(2.5),
+                  decoration: BoxDecoration(
+                    color: AppColors.brass,
+                    borderRadius: BorderRadius.circular(context.s(2)),
+                  ),
+                ),
+              ),
+            Padding(
+              padding: EdgeInsets.only(top: context.s(10)),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    selected ? selectedIcon : icon,
+                    color: color,
+                    size: iconSize,
+                  ),
+                  SizedBox(height: context.s(AppLayout.navGap)),
+                  Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppText.caption2.copyWith(
+                      color: color,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),

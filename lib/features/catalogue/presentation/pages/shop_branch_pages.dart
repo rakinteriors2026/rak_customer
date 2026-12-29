@@ -48,7 +48,10 @@ class _ChooseBranchPageState extends State<ChooseBranchPage> {
             return RakPage(
               title: 'Choose your branch',
               subtitle: 'Browse products available near you.',
-              titleStyle: AppText.screenTitle.copyWith(fontSize: 18),
+              titleStyle: AppText.title.copyWith(
+                fontSize: 16.5,
+                fontWeight: FontWeight.w700,
+              ),
               onBack: () => context.pop(),
               child: loading
                   ? const ShimmerListSkeleton(itemCount: 4)

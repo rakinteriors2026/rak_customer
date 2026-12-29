@@ -25,7 +25,7 @@ class DesignRemoteRepositoryImpl implements DesignRepository {
     try {
       final raw = await _api.get(
         'get-designs',
-        auth: ApiAuthMode.optional,
+        auth: ApiAuthMode.required,
         query: {'admission_id': projectId},
       );
       final rows = raw is List

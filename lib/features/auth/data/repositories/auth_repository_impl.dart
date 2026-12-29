@@ -1,3 +1,4 @@
+import 'package:rak_customer/core/domain/entities/account.dart';
 import 'package:rak_customer/core/domain/entities/otp_challenge.dart';
 import 'package:rak_customer/core/domain/entities/session.dart';
 import 'package:rak_customer/core/domain/failures/failure.dart';
@@ -96,6 +97,36 @@ class AuthRepositoryImpl implements AuthRepository {
       }
       await _sessionStorage.clearSession();
       return const Success(null);
+    } catch (_) {
+      return const Err(UnknownFailure());
+    }
+  }
+
+  @override
+  Future<Result<Account>> updateProfile({
+    String? displayName,
+    String? email,
+  }) async {
+    try {
+      final stored = await _sessionStorage.readSession();
+      if (stored == null) return const Err(UnauthorizedFailure());
+      final account = await _datasource.accountById(stored.accountId);
+      if (account == null) return const Err(UnauthorizedFailure());
+      return Success(
+        Account(
+          id: account.id,
+          phone: account.phone,
+          displayName: (displayName != null && displayName.trim().isNotEmpty)
+              ? displayName.trim()
+              : account.displayName,
+          hasProjects: account.hasProjects,
+          userName: account.userName,
+          email: email != null ? email.trim() : account.email,
+          admissionId: account.admissionId,
+          enquiryRefNo: account.enquiryRefNo,
+          projectStatus: account.projectStatus,
+        ),
+      );
     } catch (_) {
       return const Err(UnknownFailure());
     }

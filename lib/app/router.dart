@@ -222,6 +222,7 @@ GoRouter createRouter(SessionCubit sessionCubit) {
               GoRoute(
                 path: '/shop',
                 builder: (context, state) => CataloguePage(
+                  accountId: _accountId(sessionCubit),
                   watchCartCount: () => sl<CartCountRepository>().watch(
                     accountId: _accountId(sessionCubit),
                   ),
@@ -518,6 +519,7 @@ GoRouter createRouter(SessionCubit sessionCubit) {
               return CancellationRequestedPage(
                 accountId: accountId,
                 orderId: state.pathParameters['id']!,
+                reason: state.extra is String ? state.extra as String : null,
               );
             },
           ),

@@ -30,12 +30,13 @@ class RakInfoCard extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(radius),
-        boxShadow: shadow ?? AppDecorations.card,
+        boxShadow: shadow ?? AppDecorations.cardSoft,
       ),
       child: Material(
         color: AppColors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(radius),
+          side: const BorderSide(color: AppColors.line),
         ),
         child: InkWell(
           onTap: onTap,
@@ -47,12 +48,12 @@ class RakInfoCard extends StatelessWidget {
               minHeight: context.s(AppLayout.infoCardMinHeight),
             ),
             child: Padding(
-              padding: EdgeInsets.all(context.s(16)),
+              padding: EdgeInsets.all(context.s(18)),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(title, style: titleStyle ?? AppText.title.fig(context)),
-                  SizedBox(height: context.s(8)),
+                  SizedBox(height: context.s(10)),
                   Text(
                     detail.isNotEmpty ? detail : 'No correct location found',
                     style:

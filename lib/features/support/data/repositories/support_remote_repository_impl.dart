@@ -39,9 +39,6 @@ class SupportRemoteRepositoryImpl implements SupportRepository, SessionScoped {
             .map(_parseQuery)
             .toList(growable: false);
         _queriesCache[accountId] = items;
-        for (final item in items) {
-          _detailCache[item.id] = item;
-        }
         return Success(items);
       } on Failure catch (failure) {
         return Err(failure);
@@ -149,12 +146,40 @@ class SupportRemoteRepositoryImpl implements SupportRepository, SessionScoped {
     required String queryId,
     required String status,
   }) async {
-    return const Err(
-      ServiceUnavailableFailure('Ticket status updates are managed by support.'),
-    );
+    if (status != 'closed') {
+      return const Err(
+        ServiceUnavailableFailure('Ticket status updates are managed by support.'),
+      );
+    }
+    try {
+      final raw = await _api.post(
+        'close-support-query',
+        auth: ApiAuthMode.required,
+        body: {'queryId': queryId},
+      );
+      final updated = _parseQuery(raw as Map<String, dynamic>);
+      _detailCache[queryId] = updated;
+      _queriesCache.remove(accountId);
+      return Success(updated);
+    } on Failure catch (failure) {
+      return Err(failure);
+    } catch (_) {
+      return const Err(UnknownFailure());
+    }
   }
 
   SupportQuery _parseQuery(Map<String, dynamic> json) {
+    final replies = JsonParsers.mapList(json['replies'])
+        .map(
+          (r) => SupportReply(
+            id: JsonParsers.str(r['id']),
+            author: JsonParsers.str(r['author'], 'consultant'),
+            authorName: JsonParsers.str(r['authorName'], 'RAK Support'),
+            message: JsonParsers.str(r['message']),
+            createdAt: JsonParsers.dateTime(r['createdAt']),
+          ),
+        )
+        .toList(growable: false);
     return SupportQuery(
       id: JsonParsers.str(json['id']),
       accountId: JsonParsers.str(json['accountId']),
@@ -165,6 +190,7 @@ class SupportRemoteRepositoryImpl implements SupportRepository, SessionScoped {
       status: JsonParsers.str(json['status'], 'open'),
       queueLabel: JsonParsers.nullableStr(json['queueLabel']),
       createdAt: JsonParsers.dateTime(json['createdAt']),
+      replies: replies,
     );
   }
 }

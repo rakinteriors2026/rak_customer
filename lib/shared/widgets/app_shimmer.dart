@@ -138,18 +138,21 @@ class ShimmerHorizontalRail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppShimmer(
-      child: SizedBox(
-        height: context.s(height),
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: 3,
-          separatorBuilder: (_, _) => SizedBox(width: context.s(12)),
-          itemBuilder: (_, _) => ShimmerBox(
-            width: cardWidth,
-            height: height,
-            radius: 14,
+    return SizedBox(
+      height: context.s(height),
+      width: double.infinity,
+      child: ClipRect(
+        child: AppShimmer(
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: 3,
+            separatorBuilder: (_, _) => SizedBox(width: context.s(12)),
+            itemBuilder: (_, _) => ShimmerBox(
+              width: cardWidth,
+              height: height,
+              radius: 14,
+            ),
           ),
         ),
       ),

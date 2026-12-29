@@ -125,7 +125,11 @@ class RakTextField extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (label != null) ...[
-          FigText(label!, style: AppText.caption),
+          FigText(
+            label!,
+            style: AppText.caption.copyWith(fontWeight: FontWeight.w500),
+            color: AppColors.ink,
+          ),
           if (variant == RakTextFieldVariant.filled)
             SizedBox(height: context.s(6)),
         ],
